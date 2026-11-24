@@ -19,7 +19,7 @@ from olcutler import olcut                           # noqa: E402
 from rapor import html_rapor                         # noqa: E402
 import yas_seviyesi                                  # noqa: E402
 import yazim_denetimi                                # noqa: E402
-from denetleyici import kitabi_denetle               # noqa: E402
+from denetleyici import ADIMLAR, kitabi_denetle      # noqa: E402
 from metin_filtresi import incelenebilir_mi          # noqa: E402
 from pdf_okuyucu import Paragraf, satirlari_birlestir  # noqa: E402
 from turkce import cumlelere_bol, hece_sayisi, kucuk_harf  # noqa: E402
@@ -225,6 +225,17 @@ class UctanUca(unittest.TestCase):
                       "Dayanaklar ve Kaynaklar", "Projede belirlenen kurallar", "Ateşman, E. (1997)"]:
             self.assertIn(bolum, metin)
         self.assertNotIn("http", metin, "rapor dış bağlantı içermemeli")
+
+    def test_ilerleme_bildirimi(self):
+        """Yükleme ekranı için: adımlar sırayla gelmeli, oran hiç geri gitmemeli ve %100'de bitmeli."""
+        bildirimler = []
+        kitabi_denetle(ORNEK_PDF, sinif=4, ilerleme=lambda adim, oran, ayrinti: bildirimler.append((adim, oran)))
+        adimlar = [a for a, _ in bildirimler]
+        oranlar = [o for _, o in bildirimler]
+        self.assertEqual(sorted(set(adimlar)), list(range(len(ADIMLAR))))
+        self.assertEqual(adimlar, sorted(adimlar))
+        self.assertEqual(oranlar, sorted(oranlar))
+        self.assertAlmostEqual(oranlar[-1], 1.0)
 
 
 if __name__ == "__main__":

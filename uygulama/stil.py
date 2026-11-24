@@ -88,6 +88,52 @@ section[data-testid="stSidebar"] {{ background: #fff; border-right: 1px solid #e
 .durum {{ font-size: .82rem; color: #4a5568; background: #f4f6fa; border-radius: 8px; padding: 8px 10px;
   margin-top: 6px; line-height: 1.5; }}
 
+/* İlk açılışta modüller yüklenirken bütün sayfayı kaplayan ekran (acilis.html ile aynı görünüm) */
+.acilis {{ position: fixed; inset: 0; z-index: 1000100; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(160deg, #f4f6fa 0%, #e3eaf5 100%); }}
+.acilis-kutu {{ background: #fff; width: 92%; max-width: 520px; border-radius: 18px; overflow: hidden; text-align: center;
+  box-shadow: 0 12px 40px rgba(18, 49, 95, .16); }}
+.acilis-bant {{ background: linear-gradient(135deg, {LACIVERT} 0%, #1d4a8a 100%); color: #fff; padding: 26px 24px 22px; }}
+.acilis-bant img {{ width: 78px; height: 78px; border-radius: 16px; background: #fff; padding: 5px; }}
+.acilis-bant h2 {{ color: #fff; font-size: 1.4rem; margin: 12px 0 2px; padding: 0; }}
+.acilis-bant p {{ color: #d7e2f3; margin: 0; font-size: .88rem; }}
+.acilis-govde {{ padding: 22px 26px 24px; color: {LACIVERT}; font-weight: 600; display: flex; align-items: center;
+  justify-content: center; gap: 12px; }}
+.acilis-govde .cark {{ margin: 0; width: 26px; height: 26px; border-width: 3px; }}
+.acilis-alt {{ color: #6b778a; font-size: .8rem; padding: 0 20px 18px; }}
+
+/* Denetim sırasında gösterilen yükleme ekranı */
+.yukleme-arka {{ position: fixed; inset: 0; z-index: 1000100; display: flex; align-items: center;
+  justify-content: center; background: rgba(228, 234, 245, .94); padding: 16px; }}
+.yukleme {{ background: #fff; border: 1px solid #e1e6ee; border-radius: 16px; padding: 30px 34px;
+  width: 100%; max-width: 640px; box-shadow: 0 12px 40px rgba(18, 49, 95, .16); }}
+.yukleme-ust {{ display: flex; align-items: center; gap: 18px; margin-bottom: 20px; }}
+.yukleme-ust img {{ width: 54px; height: 54px; border-radius: 12px; }}
+.yukleme-ust h3 {{ margin: 0; padding: 0; color: {LACIVERT}; font-size: 1.25rem; }}
+.yukleme-ust p {{ margin: 2px 0 0; color: #5a6577; font-size: .9rem; }}
+.cark {{ margin-left: auto; width: 34px; height: 34px; border-radius: 50%; border: 4px solid #dbe4f1;
+  border-top-color: {LACIVERT}; animation: don 0.9s linear infinite; flex-shrink: 0; }}
+@keyframes don {{ to {{ transform: rotate(360deg); }} }}
+.cubuk {{ height: 12px; background: #e8eef7; border-radius: 999px; overflow: hidden; }}
+.cubuk > div {{ height: 100%; border-radius: 999px; transition: width .3s ease;
+  background: linear-gradient(90deg, {LACIVERT}, #2f6fc4, {LACIVERT}); background-size: 200% 100%;
+  animation: akis 1.6s linear infinite; }}
+@keyframes akis {{ from {{ background-position: 200% 0; }} to {{ background-position: 0 0; }} }}
+.cubuk-alt {{ display: flex; justify-content: space-between; color: #5a6577; font-size: .85rem; margin: 6px 0 16px; }}
+.cubuk-alt b {{ color: {LACIVERT}; }}
+.adimlar {{ list-style: none; margin: 0; padding: 0; }}
+.adimlar li {{ display: flex; align-items: center; gap: 10px; padding: 7px 0; color: #9aa5b5; font-size: .95rem;
+  border-top: 1px solid #f0f3f8; }}
+.adimlar li .im {{ width: 22px; height: 22px; border-radius: 50%; border: 2px solid #cfd8e6; display: inline-flex;
+  align-items: center; justify-content: center; font-size: .75rem; flex-shrink: 0; }}
+.adimlar li.bitti {{ color: #2e7d32; }}
+.adimlar li.bitti .im {{ background: #2e7d32; border-color: #2e7d32; color: #fff; }}
+.adimlar li.aktif {{ color: {LACIVERT}; font-weight: 700; }}
+.adimlar li.aktif .im {{ border-color: {LACIVERT}; border-top-color: transparent; animation: don 0.9s linear infinite; }}
+.adimlar li .ayr {{ margin-left: auto; font-weight: 400; color: #5a6577; font-size: .85rem; }}
+.yukleme-not {{ margin-top: 14px; font-size: .82rem; color: #6b778a; background: #f4f6fa; border-radius: 8px;
+  padding: 8px 12px; }}
+
 /* Dosya yükleme alanını Türkçeleştir (Streamlit bu metinleri İngilizce gösteriyor) */
 [data-testid="stFileUploaderDropzone"] button [data-testid="stMarkdownContainer"],
 [data-testid="stFileUploaderDropzone"] button [data-testid="stIconMaterial"] {{ display: none !important; }}
@@ -152,6 +198,44 @@ def dayanak_tablosu(satirlar) -> str:
         f"<td>{escape(d)}</td></tr>" for k, n, t, d in satirlar)
     return ("<table class='dayanak-tablo'><tr><th>Kriter</th><th>Neye bakılıyor</th><th>Tür</th><th>Dayanak</th></tr>"
             f"{govde}</table>")
+
+
+def acilis_ekrani() -> str:
+    return f"""
+<div class="acilis"><div class="acilis-kutu">
+  <div class="acilis-bant"><img src="data:image/png;base64,{SIMGE_BASE64}" alt="">
+    <h2>{escape(UYGULAMA_ADI)}</h2><p>{escape(UZUN_AD)}</p></div>
+  <div class="acilis-govde"><div class="cark"></div>Türkçe dil ve PDF bileşenleri yükleniyor…</div>
+  <div class="acilis-alt">🔒 Program internete bağlanmaz; bütün işlemler bu bilgisayarda yapılır.</div>
+</div></div>"""
+
+
+def yukleme_karti(kitap: str, adimlar, aktif: int, oran: float, ayrinti: str) -> str:
+    """Denetim sürerken gösterilen ekran: ilerleme çubuğu ve adım listesi."""
+    satirlar = []
+    for i, adim in enumerate(adimlar):
+        if i < aktif:
+            sinif, im, ek = "bitti", "✓", ""
+        elif i == aktif:
+            sinif, im, ek = "aktif", "", escape(ayrinti)
+        else:
+            sinif, im, ek = "", "", ""
+        satirlar.append(f'<li class="{sinif}"><span class="im">{im}</span>{escape(adim)}'
+                        f'<span class="ayr">{ek}</span></li>')
+    yuzde = round(oran * 100)
+    return f"""
+<div class="yukleme-arka"><div class="yukleme">
+  <div class="yukleme-ust">
+    <img src="data:image/png;base64,{SIMGE_BASE64}" alt="">
+    <div><h3>Kitap denetleniyor</h3><p>{escape(kitap)}</p></div>
+    <div class="cark"></div>
+  </div>
+  <div class="cubuk"><div style="width:{yuzde}%"></div></div>
+  <div class="cubuk-alt"><span>Adım {min(aktif + 1, len(adimlar))} / {len(adimlar)}</span><b>%{yuzde}</b></div>
+  <ul class="adimlar">{''.join(satirlar)}</ul>
+  <div class="yukleme-not">🔒 Bütün işlemler bu bilgisayarda yapılıyor. Taranmış (resim) sayfalar varsa OCR
+  nedeniyle ilk denetim birkaç dakika sürebilir; aynı kitabın sonraki denetimleri hızlıdır.</div>
+</div></div>"""
 
 
 def ayrinti_karti(baslik: str, metin: str, renk: str) -> str:

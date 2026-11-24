@@ -8,40 +8,51 @@ import json
 import os
 from datetime import datetime
 
-import pandas as pd
-import pymupdf
 import streamlit as st
 
-import kaynaklar
 import stil
-from denetleyici import kitabi_denetle
-from pdf_okuyucu import TESSDATA
-from olcutler import olcut_etiketi
-from rapor import DEGERLENDIRME_DOSYASI, KRITER_ACIKLAMALARI, html_rapor
-from kontrol_listesi import KAPSAM_NOTU, KAYNAK, durumlar
 from surum import ACIKLAMA, GELISTIRICI, SURUM, UYGULAMA_ADI
-from yas_seviyesi import sinif_adi
 
 PROJE_KLASORU = os.path.dirname(os.path.abspath(__file__))
+st.set_page_config(page_title=UYGULAMA_ADI, page_icon=os.path.join(PROJE_KLASORU, "simge.png"),
+                   layout="wide", initial_sidebar_state="expanded")
+st.markdown(stil.CSS, unsafe_allow_html=True)
+
+# Programın ilk açılışında aşağıdaki modüller (PDF okuma, zeyrek Türkçe sözlüğü vb.) birkaç saniyede yüklenir.
+# Bu sırada boş sayfa yerine yükleme ekranı gösterilir; modüller bir kez yüklendikten sonra ekran hiç görünmez.
+_acilis = st.empty()
+_acilis.markdown(stil.acilis_ekrani(), unsafe_allow_html=True)
+
+import pandas as pd                                                   # noqa: E402
+import pymupdf                                                        # noqa: E402
+
+import kaynaklar                                                      # noqa: E402
+from denetleyici import ADIMLAR, kitabi_denetle                       # noqa: E402
+from kontrol_listesi import KAPSAM_NOTU, KAYNAK, durumlar             # noqa: E402
+from olcutler import olcut_etiketi                                    # noqa: E402
+from pdf_okuyucu import TESSDATA                                      # noqa: E402
+from rapor import DEGERLENDIRME_DOSYASI, KRITER_ACIKLAMALARI, html_rapor  # noqa: E402
+from yas_seviyesi import sinif_adi                                    # noqa: E402
+
+_acilis.empty()
+
 YUKLEME_KLASORU = os.path.join(PROJE_KLASORU, ".yuklenenler")  # OCR önbelleği dosya adını kullanıyor
 ORNEKLER_KLASORU = os.path.join(os.path.dirname(PROJE_KLASORU), "ornekler")   # program klasörünün yanında
 KRITERLER = ["Yazım", "Tutarlılık", "Yaş Seviyesi", "İçerik Güvenliği"]
 KRITER_RENKLERI_PDF = {"Yazım": (0.78, 0.16, 0.16), "Tutarlılık": (0.12, 0.37, 0.75), "Yaş Seviyesi": (0.9, 0.5, 0.0),
                        "İçerik Güvenliği": (0.42, 0.11, 0.6)}
 
-st.set_page_config(page_title=UYGULAMA_ADI, page_icon=os.path.join(PROJE_KLASORU, "simge.png"),
-                   layout="wide", initial_sidebar_state="expanded")
-st.markdown(stil.CSS, unsafe_allow_html=True)
 
 
 @st.cache_data(show_spinner=False)
-def denetle(pdf_baytlari: bytes, dosya_adi: str, sinif: int):
-    """Aynı PDF ve sınıf için denetimi bir kez yapar; sonucu Streamlit önbelleğinde saklar."""
+def denetle(pdf_baytlari: bytes, dosya_adi: str, sinif: int, _ilerleme=None):
+    """Aynı PDF ve sınıf için denetimi bir kez yapar; sonucu Streamlit önbelleğinde saklar.
+    _ilerleme alt çizgiyle başladığı için Streamlit önbellek anahtarına katmaz."""
     os.makedirs(YUKLEME_KLASORU, exist_ok=True)
     yol = os.path.join(YUKLEME_KLASORU, os.path.basename(dosya_adi))
     with open(yol, "wb") as f:
         f.write(pdf_baytlari)
-    hatalar, ist = kitabi_denetle(yol, sinif)
+    hatalar, ist = kitabi_denetle(yol, sinif, ilerleme=_ilerleme)
     with pymupdf.open(yol) as belge:
         ist["sayfa_sayisi"] = len(belge)
     return hatalar, ist
@@ -215,15 +226,28 @@ st.markdown(stil.ust_bant(), unsafe_allow_html=True)
 anahtar = (hashlib.md5(pdf_baytlari).hexdigest(), sinif) if pdf_baytlari else None
 
 if baslat:
-    with st.spinner("Kitap denetleniyor... Taranmış sayfalar varsa OCR birkaç dakika sürebilir."):
-        try:
-            st.session_state["sonuc"] = denetle(pdf_baytlari, pdf_adi, sinif)
-            st.session_state["anahtar"] = anahtar
-            st.session_state["tarih"] = datetime.now()
-        except Exception as hata:   # bozuk veya şifreli PDF gibi durumlarda program çökmesin
-            st.session_state.pop("anahtar", None)
-            st.error("Dosya denetlenemedi. PDF dosyası bozuk, şifreli veya desteklenmeyen biçimde olabilir.\n\n"
-                     f"Teknik ayrıntı: {hata}")
+    ekran = st.empty()     # yükleme ekranı; denetim bitince silinir
+    son = {"durum": None}
+
+    def ilerleme_goster(adim: int, oran: float, ayrinti: str):
+        # Ekranı yalnızca yüzde veya adım değiştiğinde yenile (tarayıcıya gereksiz mesaj gitmesin)
+        durum = (adim, round(oran * 100), ayrinti if adim != 1 else "")
+        if durum == son["durum"]:
+            return
+        son["durum"] = durum
+        ekran.markdown(stil.yukleme_karti(pdf_adi, ADIMLAR, adim, oran, ayrinti), unsafe_allow_html=True)
+
+    ilerleme_goster(0, 0, "Hazırlanıyor")
+    try:
+        st.session_state["sonuc"] = denetle(pdf_baytlari, pdf_adi, sinif, _ilerleme=ilerleme_goster)
+        st.session_state["anahtar"] = anahtar
+        st.session_state["tarih"] = datetime.now()
+        ekran.empty()
+    except Exception as hata:   # bozuk veya şifreli PDF gibi durumlarda program çökmesin
+        ekran.empty()
+        st.session_state.pop("anahtar", None)
+        st.error("Dosya denetlenemedi. PDF dosyası bozuk, şifreli veya desteklenmeyen biçimde olabilir.\n\n"
+                 f"Teknik ayrıntı: {hata}")
 
 if anahtar is None or st.session_state.get("anahtar") != anahtar:
     if pdf_baytlari is not None:

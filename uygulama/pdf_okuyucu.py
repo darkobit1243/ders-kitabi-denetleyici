@@ -114,11 +114,12 @@ def onbellek_yolu(pdf_yolu: str) -> str:
     return os.path.join(ONBELLEK_KLASORU, f"{ad}_{boyut}.json")
 
 
-def paragraflari_cikar(pdf_yolu: str, ocr_kullan: bool = True):
+def paragraflari_cikar(pdf_yolu: str, ocr_kullan: bool = True, ilerleme=None):
     """PDF'teki tüm paragrafları ve metin bulunamayan sayfaları döndürür.
 
     Metin içermeyen (resim/taranmış) sayfalar ocr_kullan=True ise OCR ile okunur.
     OCR sonuçları .onbellek klasörüne kaydedilir, ikinci çalıştırmada tekrar OCR yapılmaz.
+    ilerleme verilirse her sayfadan sonra ilerleme(sayfa_no, toplam_sayfa, ocr_sayfasi) çağrılır.
     """
     ocr_kullan = ocr_kullan and TESSDATA is not None
     paragraflar = []
@@ -157,6 +158,8 @@ def paragraflari_cikar(pdf_yolu: str, ocr_kullan: bool = True):
 
             if paragraf_no == 0:
                 metinsiz_sayfalar.append(sayfa_no)
+            if ilerleme:
+                ilerleme(sayfa_no, len(belge), ocr_sayfasi)
 
     if onbellek_degisti:
         os.makedirs(ONBELLEK_KLASORU, exist_ok=True)

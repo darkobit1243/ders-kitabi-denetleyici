@@ -26,10 +26,15 @@ if exist ".venv\Scripts\python.exe" (
 
 echo ============================================================
 echo   Ders Kitabi Denetleyici calisiyor.
-echo   Tarayicida http://localhost:8501 adresi acilacak.
+echo   Tarayicida once acilis ekrani, sonra http://localhost:8501 acilacak.
 echo   Program kullanildigi surece bu pencereyi KAPATMAYIN.
 echo   Kapatmak icin bu pencereyi kapatin.
 echo   Teknik hata kayitlari: uygulama\hata_gunlugu.txt
 echo ============================================================
-%PYTHON% -m streamlit run arayuz.py 2> hata_gunlugu.txt
+
+rem Acilis (yukleme) ekrani: program hazir olunca kendiliginden uygulamaya gecer
+start "" "%~dp0uygulama\acilis.html"
+
+rem headless: tarayiciyi Streamlit degil acilis ekrani acar (iki sekme acilmasin)
+%PYTHON% -m streamlit run arayuz.py --server.headless true 2> hata_gunlugu.txt
 pause

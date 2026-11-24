@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ders Kitabı Denetleyici – Açılıyor</title>
+<link rel="icon" href="simge.png">
+<!-- BASLAT.bat bu sayfayı açar. Program arka planda başlarken bu ekran gösterilir; program hazır olunca
+     sayfa kendiliğinden http://localhost:8501 adresine geçer. Hiçbir dış kaynak (internet) kullanılmaz. -->
+<style>
+  :root { --lacivert: #12315f; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font-family: "Segoe UI", Arial, sans-serif; background: linear-gradient(160deg, #f4f6fa 0%, #e3eaf5 100%);
+         color: #1a202c; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .kutu { background: #fff; width: 100%; max-width: 560px; border-radius: 18px; overflow: hidden;
+          box-shadow: 0 12px 40px rgba(18, 49, 95, .16); }
+  .bant { background: linear-gradient(135deg, var(--lacivert) 0%, #1d4a8a 100%); color: #fff; padding: 28px 30px 24px;
+          text-align: center; }
+  .bant img { width: 84px; height: 84px; border-radius: 18px; background: #fff; padding: 5px;
+              box-shadow: 0 4px 14px rgba(0,0,0,.18); animation: nabiz 2s ease-in-out infinite; }
+  @keyframes nabiz { 50% { transform: scale(1.05); } }
+  .ust { font-size: .7rem; letter-spacing: .08em; color: #b9c9e4; font-weight: 600; margin-top: 16px; }
+  h1 { font-size: 1.45rem; margin: 6px 0 4px; }
+  .bant p { margin: 0; color: #d7e2f3; font-size: .9rem; }
+  .govde { padding: 24px 30px 26px; }
+  .cubuk { height: 10px; background: #e8eef7; border-radius: 999px; overflow: hidden; }
+  .cubuk div { height: 100%; width: 0; border-radius: 999px; transition: width .5s ease;
+               background: linear-gradient(90deg, var(--lacivert), #2f6fc4, var(--lacivert)); background-size: 200% 100%;
+               animation: akis 1.6s linear infinite; }
+  @keyframes akis { from { background-position: 200% 0; } to { background-position: 0 0; } }
+  .durum { display: flex; justify-content: space-between; font-size: .85rem; color: #5a6577; margin: 8px 0 14px; }
+  .durum b { color: var(--lacivert); }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; align-items: center; gap: 10px; padding: 7px 0; color: #9aa5b5; font-size: .93rem;
+       border-top: 1px solid #f0f3f8; }
+  li .im { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #cfd8e6; display: inline-flex;
+           align-items: center; justify-content: center; font-size: .7rem; flex-shrink: 0; }
+  li.bitti { color: #2e7d32; } li.bitti .im { background: #2e7d32; border-color: #2e7d32; color: #fff; }
+  li.aktif { color: var(--lacivert); font-weight: 600; }
+  li.aktif .im { border-color: var(--lacivert); border-top-color: transparent; animation: don .9s linear infinite; }
+  @keyframes don { to { transform: rotate(360deg); } }
+  .not { margin-top: 16px; font-size: .8rem; color: #6b778a; text-align: center; line-height: 1.5; }
+  .hata { display: none; margin-top: 16px; background: #fdecea; border: 1px solid #f5c2bd; color: #8a1c12;
+          border-radius: 10px; padding: 12px 14px; font-size: .88rem; line-height: 1.5; }
+  .hata a { color: #8a1c12; font-weight: 600; }
+  .alt { font-size: .75rem; color: #8a94a6; text-align: center; padding: 0 20px 18px; }
+</style>
+</head>
+<body>
+<div class="kutu">
+  <div class="bant">
+    <img src="simge.png" alt="">
+    <div class="ust">MİLLÎ EĞİTİM BAKANLIĞINA SUNULMAK ÜZERE HAZIRLANMIŞ ÖĞRENCİ PROJESİ</div>
+    <h1>Ders Kitabı Denetleyici</h1>
+    <p>Ders Kitaplarında İçerik ve Tutarlılık Hatalarının Otomatik Tespiti</p>
+  </div>
+  <div class="govde">
+    <div class="cubuk"><div id="cubuk"></div></div>
+    <div class="durum"><span id="mesaj">Program başlatılıyor…</span><b id="yuzde">%0</b></div>
+    <ul id="adimlar">
+      <li class="aktif"><span class="im"></span>Program başlatılıyor</li>
+      <li><span class="im"></span>Yerel sunucu hazırlanıyor (yalnızca bu bilgisayar)</li>
+      <li><span class="im"></span>Türkçe dil ve OCR bileşenleri yükleniyor</li>
+      <li><span class="im"></span>Arayüz açılıyor</li>
+    </ul>
+    <div class="hata" id="hata">
+      Program beklenenden uzun sürede açılıyor. Siyah <b>Ders Kitabi Denetleyici</b> penceresinin açık olduğundan
+      emin olun; pencerede hata yazıyorsa <b>KURULUM.bat</b> dosyasını yeniden çalıştırın.<br>
+      Program açıldıysa <a href="http://localhost:8501">buraya tıklayarak</a> devam edebilirsiniz.
+    </div>
+    <div class="not">🔒 Program internete bağlanmaz; bütün işlemler bu bilgisayarda yapılır.</div>
+  </div>
+  <div class="alt">Geliştiren: Efe Talha Mutlu</div>
+</div>
+<script>
+  // Sunucu hazır mı? Streamlit'in kendi simgesini (favicon.png) yüklemeyi deneriz: resim yüklenirse sunucu çalışıyordur.
+  // (Resim yükleme, dosyadan açılan bir sayfadan da tarayıcı güvenlik kurallarına takılmadan çalışır.)
+  var ADRES = "http://localhost:8501";
+  var adimlar = document.querySelectorAll("#adimlar li");
+  var baslangic = Date.now();
+  var oran = 0;
+
+  function adimGoster(n) {
+    for (var i = 0; i < adimlar.length; i++) {
+      adimlar[i].className = i < n ? "bitti" : (i === n ? "aktif" : "");
+      adimlar[i].querySelector(".im").textContent = i < n ? "✓" : "";
+    }
+    document.getElementById("mesaj").textContent = adimlar[Math.min(n, adimlar.length - 1)].textContent + "…";
+  }
+
+  function oranYaz(o) {
+    oran = Math.max(oran, o);
+    document.getElementById("cubuk").style.width = oran + "%";
+    document.getElementById("yuzde").textContent = "%" + Math.round(oran);
+  }
+
+  // Sunucu açılana kadar çubuk yavaşça %85'e kadar ilerler (gerçek süre bilinmediği için yaklaşık)
+  var sayac = setInterval(function () {
+    var gecen = (Date.now() - baslangic) / 1000;
+    oranYaz(85 * (1 - Math.exp(-gecen / 6)));
+    adimGoster(gecen < 1.5 ? 0 : (gecen < 4 ? 1 : 2));
+    if (gecen > 60) document.getElementById("hata").style.display = "block";
+  }, 200);
+
+  function dene() {
+    var resim = new Image();
+    resim.onload = function () {
+      clearInterval(sayac);
+      adimGoster(3);
+      oranYaz(100);
+      setTimeout(function () { location.replace(ADRES); }, 500);
+    };
+    resim.onerror = function () { setTimeout(dene, 500); };
+    resim.src = ADRES + "/favicon.png?t=" + Date.now();
+  }
+  dene();
+</script>
+</body>
+</html>
