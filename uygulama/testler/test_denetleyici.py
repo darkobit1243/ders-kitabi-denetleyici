@@ -242,6 +242,16 @@ class GereksinimKontrolu(unittest.TestCase):
         # zeyrek'in farklı sürümü programı çalıştırmaz: eksik sayılır
         self.assertEqual(gereksinim_kontrol.paket_durumu("zeyrek", "0.0.1")["durum"], "eksik")
 
+    def test_kilit_dosyasi(self):
+        # Ana paketlerin sürümleri kilit dosyasında da aynı olmalı ve bu bilgisayardaki ortam kilide uymalı
+        import gereksinim_kontrol
+        kilit = {ad.lower(): s for ad, s in gereksinim_kontrol.gereksinimleri_oku(gereksinim_kontrol.KILIT)}
+        for ad, surum in gereksinim_kontrol.gereksinimleri_oku():
+            self.assertEqual(kilit.get(ad.lower()), surum, ad)
+        yan = gereksinim_kontrol.yan_paketler()
+        self.assertGreater(yan["toplam"], 0)
+        self.assertEqual((yan["eksik"], yan["farkli"]), ([], []))
+
 
 class UctanUca(unittest.TestCase):
     """Bilinçli hatalar içeren test PDF'inde üç kriterin de hatasını bulmalı."""

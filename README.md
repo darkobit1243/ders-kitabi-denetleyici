@@ -79,10 +79,13 @@ DersKitabiDenetleyici/
 ```
 
 ## Kurulum (Windows)
-1. [Python](https://www.python.org/downloads/) **3.11 veya üstünü** kurun. Kurulumda
-   **"Add python.exe to PATH"** seçeneğini işaretleyin.
+1. **Python 3.14 (64 bit)** kurun; program Python 3.12, 3.13 ve 3.14 ile çalışır, test edilen sürüm
+   [3.14.7](https://www.python.org/downloads/release/python-3147/)'dir. 3.15 ve sonrası bazı paketleri
+   desteklemediği için kurulmamalıdır. Kurulumda **"Add python.exe to PATH"** seçeneğini işaretleyin.
 2. **`KURULUM.bat`** dosyasına çift tıklayın. Kurulum:
-   - gerekli paketleri `uygulama\.venv` sanal ortamına kurar (bilgisayardaki diğer programlar etkilenmez),
+   - gerekli paketleri `uygulama\.venv` sanal ortamına kurar (bilgisayardaki diğer programlar etkilenmez);
+     en güncel sürümleri değil, `uygulama\requirements-kilit.txt` dosyasındaki **test edilmiş sürümleri**
+     (yan paketler dahil 52 paket) kurar,
    - masaüstüne ve Başlat menüsüne **"Ders Kitabı Denetleyici"** kısayolu ekler.
 
 Taranmış (resim) sayfaları okumak için gereken Türkçe/İngilizce OCR dil dosyaları programla birlikte

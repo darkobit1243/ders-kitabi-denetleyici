@@ -1,4 +1,5 @@
-# Test edilmiş sürümler. Python 3.11 veya üstü gerekir.
+# Ana paketler ve test edilmiş sürümleri. Python 3.12, 3.13 veya 3.14 (64 bit) gerekir.
+# Yan paketlerin sürümleri requirements-kilit.txt dosyasında sabitlenmiştir.
 pymupdf==2.0
 # zeyrek sürümü değiştirilmemelidir: yazim_denetimi.zeyrek_hatasini_duzelt() bu sürümün iç yapısına göre yazılmıştır.
 zeyrek==0.1.3

@@ -71,8 +71,9 @@
   </div>
 
   <div class="not">
-    Paketleri tek tek indirmenize gerek yoktur: <code>KURULUM.bat</code> hepsini doğru sürümleriyle kurar.
-    Bağlantılar bileşenlerin resmî sayfalarını ve kaynak kodlarını (GitHub) göstermek içindir.<br>
+    <b>Bağlantılar programın test edildiği sürümlere gider; bileşenlerin en güncel sürümlerini kurmayın.</b>
+    Paketleri tek tek indirmenize gerek yoktur: <code>KURULUM.bat</code> ana paketleri ve yan paketleri
+    <code>requirements-kilit.txt</code> dosyasındaki test edilmiş sürümleriyle kurar.<br>
     İnternet bağlantısı olmayan bir bilgisayar için: internetli bir bilgisayarda
     <code>uygulama\paketleri_hazirla.bat</code> çalıştırılır, oluşan <code>uygulama\paketler</code> klasörüyle birlikte
     kopyalanan program <code>KURULUM.bat</code> ile internetsiz kurulur (iki bilgisayarda Python sürümü aynı olmalıdır).<br>
@@ -81,29 +82,65 @@
 </div>
 
 <script>
-  // Bileşenlerin resmî bağlantıları (paketlerin kendi kayıtlarındaki adresler)
+  // Bütün bağlantılar programın TEST EDİLDİĞİ sürümlere gider (en güncel sürüme değil).
+  // Paket sürümleri gereksinim_durumu.js'teki requirements.txt değerlerinden alınır; dosya yoksa aşağıdaki
+  // sürümler kullanılır. Python ve OCR dosyaları için test edilen sürüm/commit sabittir.
+  var PYTHON_SURUM = "3.14.7";
+  var TESSDATA_COMMIT = "87416418657359cb625c412a48b6e1d6d41c29bd";   // tessdata_fast, 01.08.2024
+  var VARSAYILAN = { pymupdf: "2.0", zeyrek: "0.1.3", streamlit: "1.66.1", pandas: "3.1.0" };
+
+  function surum(anahtar) {
+    var p = paket(anahtar);
+    return (p && p.gereken) || VARSAYILAN[anahtar];
+  }
+
   var BILESENLER = [
-    { anahtar: "python", ad: "Python", amac: "Programın yazıldığı dil", gereken: "3.11 veya üstü", lisans: "PSF",
-      baglantilar: [["İndir (python.org)", "https://www.python.org/downloads/windows/"],
-                    ["GitHub", "https://github.com/python/cpython"]],
+    { anahtar: "python", ad: "Python", amac: "Programın yazıldığı dil", lisans: "PSF",
+      gereken: "3.12, 3.13 veya 3.14 (64 bit)<br><small>test edilen: " + PYTHON_SURUM + "</small>",
+      baglantilar: function () {
+        return [["Python " + PYTHON_SURUM + " indir (64 bit)", "https://www.python.org/ftp/python/" + PYTHON_SURUM +
+                 "/python-" + PYTHON_SURUM + "-amd64.exe"],
+                ["Sürüm sayfası", "https://www.python.org/downloads/release/python-" + PYTHON_SURUM.replace(/\./g, "") + "/"],
+                ["GitHub v" + PYTHON_SURUM, "https://github.com/python/cpython/tree/v" + PYTHON_SURUM]];
+      },
       not: "Kurulumun ilk ekranında <b>Add python.exe to PATH</b> kutusunu işaretleyin." },
     { anahtar: "pymupdf", ad: "PyMuPDF", amac: "PDF okuma, OCR ve sayfa önizleme", lisans: "AGPL-3.0",
-      baglantilar: [["PyPI", "https://pypi.org/project/PyMuPDF/"], ["GitHub", "https://github.com/pymupdf/pymupdf"],
-                    ["Belgeler", "https://pymupdf.readthedocs.io/"]] },
+      baglantilar: function (v) {
+        return [["PyPI " + v, "https://pypi.org/project/PyMuPDF/" + v + "/#files"],
+                ["GitHub " + v, "https://github.com/pymupdf/PyMuPDF/releases/tag/" + v],
+                ["Belgeler", "https://pymupdf.readthedocs.io/"]];
+      } },
     { anahtar: "zeyrek", ad: "zeyrek", amac: "Türkçe biçimbilim çözümleyicisi (yazım denetimi)", lisans: "MIT",
-      baglantilar: [["PyPI", "https://pypi.org/project/zeyrek/"], ["GitHub", "https://github.com/obulat/zeyrek"]],
+      baglantilar: function (v) {
+        return [["PyPI " + v, "https://pypi.org/project/zeyrek/" + v + "/#files"],
+                ["GitHub v" + v, "https://github.com/obulat/zeyrek/releases/tag/v" + v]];
+      },
       not: "Sürüm değiştirilmemelidir; program bu sürümdeki bir hatayı düzelten kod içerir." },
     { anahtar: "streamlit", ad: "Streamlit", amac: "Yerel web arayüzü", lisans: "Apache 2.0",
-      baglantilar: [["PyPI", "https://pypi.org/project/streamlit/"], ["GitHub", "https://github.com/streamlit/streamlit"],
-                    ["Belgeler", "https://docs.streamlit.io/"]] },
+      baglantilar: function (v) {
+        return [["PyPI " + v, "https://pypi.org/project/streamlit/" + v + "/#files"],
+                ["GitHub " + v, "https://github.com/streamlit/streamlit/releases/tag/" + v],
+                ["Belgeler", "https://docs.streamlit.io/"]];
+      } },
     { anahtar: "pandas", ad: "pandas", amac: "Bulgu tabloları ve Excel (CSV) çıktısı", lisans: "BSD-3",
-      baglantilar: [["PyPI", "https://pypi.org/project/pandas/"], ["GitHub", "https://github.com/pandas-dev/pandas"],
-                    ["Belgeler", "https://pandas.pydata.org/docs/"]] },
+      baglantilar: function (v) {
+        return [["PyPI " + v, "https://pypi.org/project/pandas/" + v + "/#files"],
+                ["GitHub v" + v, "https://github.com/pandas-dev/pandas/releases/tag/v" + v],
+                ["Belgeler", "https://pandas.pydata.org/docs/"]];
+      } },
+    { anahtar: "yan", ad: "Yan paketler", amac: "Ana paketlerin ihtiyaç duyduğu paketler (numpy, pyarrow, pillow vb.)",
+      lisans: "çeşitli",
+      baglantilar: function () { return [["Sürüm listesi", "requirements-kilit.txt"]]; },
+      not: "Sürümleri <code>uygulama\\requirements-kilit.txt</code> dosyasında sabittir; KURULUM.bat bu sürümleri kurar." },
     { anahtar: "ocr", ad: "Tesseract dil dosyaları", amac: "Taranmış (resim) sayfaları okuma (Türkçe, İngilizce)",
-      gereken: "tur, eng", lisans: "Apache 2.0", istege_bagli: true,
-      baglantilar: [["tur.traineddata", "https://github.com/tesseract-ocr/tessdata_fast/raw/main/tur.traineddata"],
-                    ["eng.traineddata", "https://github.com/tesseract-ocr/tessdata_fast/raw/main/eng.traineddata"],
-                    ["GitHub", "https://github.com/tesseract-ocr/tessdata_fast"]],
+      gereken: "tur, eng<br><small>tessdata_fast, commit " + TESSDATA_COMMIT.slice(0, 7) + "</small>",
+      lisans: "Apache 2.0", istege_bagli: true,
+      baglantilar: function () {
+        var kok = "https://github.com/tesseract-ocr/tessdata_fast/";
+        return [["tur.traineddata", kok + "raw/" + TESSDATA_COMMIT + "/tur.traineddata"],
+                ["eng.traineddata", kok + "raw/" + TESSDATA_COMMIT + "/eng.traineddata"],
+                ["GitHub " + TESSDATA_COMMIT.slice(0, 7), kok + "tree/" + TESSDATA_COMMIT]];
+      },
       not: "Program ile birlikte gelir (<code>uygulama\\tessdata</code>). Eksikse metin içeren sayfalar yine okunur." }
   ];
 
@@ -121,8 +158,16 @@
   function satirDurumu(b) {
     if (!D) return { durum: "bilinmiyor", kurulu: "–", gereken: b.gereken || "" };
     if (b.anahtar === "python") {
-      return { durum: !D.python ? "eksik" : (D.python_tamam ? "tamam" : "eksik"), kurulu: D.python || "bulunamadı",
-               gereken: b.gereken };
+      var pyYazi = D.python ? D.python + (D.python_bit ? " (" + D.python_bit + " bit)" : "") : "bulunamadı";
+      return { durum: !D.python ? "eksik" : (D.python_tamam ? "tamam" : "yanlis"), kurulu: pyYazi, gereken: b.gereken };
+    }
+    if (b.anahtar === "yan") {
+      var y = D.yan_paketler;
+      if (!D.sanal_ortam || !y) return { durum: "eksik", kurulu: "kurulum yapılmamış", gereken: "kilit dosyasındaki sürümler" };
+      var eks = [].concat(y.eksik || []), far = [].concat(y.farkli || []);
+      if (eks.length) return { durum: "eksik", kurulu: "eksik: " + eks.join(", "), gereken: y.toplam + " paket" };
+      if (far.length) return { durum: "farkli", kurulu: "farklı: " + far.join(", "), gereken: y.toplam + " paket" };
+      return { durum: "tamam", kurulu: y.toplam + " paketin hepsi test edilen sürümde", gereken: y.toplam + " paket" };
     }
     if (b.anahtar === "ocr") {
       var ocr = [].concat(D.ocr || []), eksik = ocr.filter(function (o) { return !o.var; }).map(function (o) { return o.ad; });
@@ -141,7 +186,7 @@
   BILESENLER.forEach(function (b) {
     var s = satirDurumu(b), r = ROZET[s.durum];
     if (s.durum !== "tamam" && s.durum !== "bilinmiyor") eksikler.push({ b: b, s: s });
-    var linkler = b.baglantilar.map(function (l, i) {
+    var linkler = b.baglantilar(surum(b.anahtar)).map(function (l, i) {
       return '<a class="dugme' + (i ? ' ikincil' : '') + '" href="' + l[1] + '" target="_blank" rel="noopener">' + l[0] + '</a>';
     }).join("");
     var tr = document.createElement("tr");
@@ -157,9 +202,12 @@
     var ozet = document.getElementById("ozet"), cozum = [];
     var zorunluEksik = eksikler.filter(function (e) { return !e.b.istege_bagli && (e.s.durum === "eksik" || e.s.durum === "yanlis"); });
     if (!D.python || !D.python_tamam) {
-      cozum.push('<b>Python 3.11 veya üstünü kurun:</b> <a href="https://www.python.org/downloads/windows/" target="_blank" rel="noopener">python.org/downloads/windows</a> ' +
-                 'adresinden indirin. Kurulumun ilk ekranında <b>Add python.exe to PATH</b> kutusunu işaretleyin.' +
-                 (D.python ? " (Bu bilgisayardaki sürüm: " + D.python + ")" : ""));
+      var pyUrl = "https://www.python.org/ftp/python/" + PYTHON_SURUM + "/python-" + PYTHON_SURUM + "-amd64.exe";
+      cozum.push('<b>Python ' + PYTHON_SURUM + ' (64 bit) kurun:</b> <a href="' + pyUrl + '" target="_blank" rel="noopener">python-' +
+                 PYTHON_SURUM + '-amd64.exe</a> (python.org). Kurulumun ilk ekranında <b>Add python.exe to PATH</b> ' +
+                 'kutusunu işaretleyin. Program Python 3.12, 3.13 ve 3.14 (64 bit) ile çalışır; daha yeni sürümler ' +
+                 '(3.15 ve sonrası) bazı paketleri desteklemediği için kurulmamalıdır.' +
+                 (D.python ? " (Bu bilgisayardaki sürüm: " + D.python + (D.python_bit ? ", " + D.python_bit + " bit" : "") + ")" : ""));
     }
     if (zorunluEksik.some(function (e) { return e.b.anahtar !== "python"; }) || !D.sanal_ortam) {
       cozum.push("Program klasöründeki <code>KURULUM.bat</code> dosyasına çift tıklayın. Gerekli paketler doğru sürümleriyle " +

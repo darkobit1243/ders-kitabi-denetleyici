@@ -4,5 +4,6 @@ rem klasorune indirir. Bu klasorle birlikte kopyalanan program, internet baglant
 rem OLMAYAN bilgisayarda kurulum.bat ile kurulabilir.
 rem Not: Iki bilgisayarda Python surumu (or. 3.14) ve Windows mimarisi (64 bit) ayni olmalidir.
 cd /d "%~dp0"
-python -m pip download -r requirements.txt -d paketler
+rem -c requirements-kilit.txt: en guncel surumler degil, programin test edildigi surumler indirilir
+python -m pip download -r requirements.txt -c requirements-kilit.txt -d paketler
 pause
