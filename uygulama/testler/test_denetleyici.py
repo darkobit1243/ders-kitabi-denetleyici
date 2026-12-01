@@ -62,7 +62,7 @@ class MetinFiltresi(unittest.TestCase):
 class YazimDenetimi(unittest.TestCase):
     def test_bilinen_yazim_hatasi_ve_oneri(self):
         hatalar = yazim_denetimi.denetle(paragraf("Herkez suyu tasarruflu kullanmalıdır."))
-        self.assertEqual([(h.alinti, h.oneri) for h in hatalar], [("Herkez", "herkes")])
+        self.assertEqual([(h.alinti, h.oneri) for h in hatalar], [("Herkez", "Herkes")])
 
     def test_dogru_cumlede_hata_yok(self):
         self.assertEqual(yazim_denetimi.denetle(paragraf("Öğrenciler kitaplarını okula getirdi.")), [])
@@ -81,6 +81,28 @@ class YazimDenetimi(unittest.TestCase):
         import zeyrek.morphology
         yazim_denetimi.cozumleyici()
         self.assertEqual(zeyrek.morphology._tokenize_text("kitap okul"), ["kitap", "okul"])
+
+    def test_bitisik_soru_eki_ve_ki(self):
+        bulgular = {h.alinti: (h.aciklama, h.oneri) for h in yazim_denetimi.denetle(paragraf(
+            "Biliyorumki bu soruyu çözebilecekmi diye düşündü, sonuç doğrumudur acaba ve öğretmen dediki zor."))}
+        self.assertEqual(bulgular["Biliyorumki"], ('Bağlaç olan "ki" ayrı yazılır.', "Biliyorum ki"))
+        self.assertEqual(bulgular["çözebilecekmi"], ('Soru eki "mi" ayrı yazılır.', "çözebilecek mi"))
+        self.assertEqual(bulgular["doğrumudur"][1], "doğru mudur")
+        self.assertEqual(bulgular["dediki"][1], "dedi ki")
+
+    def test_ek_ve_istisnalarda_yanlis_alarm_yok(self):
+        # -ki ekli kelimeler, bitişik yazılan bağlaçlar ve "mi" ile biten doğru kelimeler hata değildir
+        metin = "Evdeki kitaplar yarınki derste kullanılacak; belki gelir, sanki biliyordu. Kalemi ve resmi koydu."
+        self.assertEqual(yazim_denetimi.denetle(paragraf(metin)), [])
+
+    def test_kucuk_harfli_ozel_ad(self):
+        hatalar = yazim_denetimi.denetle(paragraf("Çocuklar türkiye haritasında ankara şehrini buldu."))
+        self.assertEqual([(h.alinti, h.oneri) for h in hatalar], [("türkiye", "Türkiye"), ("ankara", "Ankara")])
+
+    def test_kesme_isaretli_ek_ingilizce_sayilmaz(self):
+        # "Ahmet'in" içindeki "in" İngilizce kelime sayılıp paragraf denetim dışı kalıyordu
+        self.assertFalse(yazim_denetimi.ingilizce_mi("Ahmet’in boyu Leyla’nın boyundan uzun, Ersin’in boyundan kısa."))
+        self.assertTrue(yazim_denetimi.ingilizce_mi("Journal of Mathematics and Science Education"))
 
     def test_noktalama_virgulden_once_bosluk(self):
         hatalar = yazim_denetimi.denetle(paragraf("Elma , armut ve kiraz meyvedir."))

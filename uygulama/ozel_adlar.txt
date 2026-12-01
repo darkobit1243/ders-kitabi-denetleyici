@@ -1,0 +1,49 @@
+# Özel adlar (TDK Yazım Kılavuzu: özel adlar büyük harfle başlar).
+# Metinde küçük harfle başlayarak yazılırlarsa yazım bulgusu verilir. Her satıra bir ad.
+# Cins ad olarak da kullanılabilen adlar (Van, Ordu, Batman, Muş, Mısır, Kemal, Cumhuriyet vb.)
+# yanlış alarm vermemesi için bilerek listeye alınmamıştır.
+Atatürk
+Türkiye
+Türk
+Türkçe
+İngilizce
+Almanca
+Fransızca
+Arapça
+Rusça
+Japonca
+Almanya
+Fransa
+İngiltere
+İtalya
+Rusya
+Japonya
+Yunanistan
+Azerbaycan
+Amerika
+Avrupa
+Asya
+Afrika
+Anadolu
+Trakya
+Karadeniz
+Akdeniz
+Marmara
+Ege
+Ankara
+İstanbul
+İzmir
+Bursa
+Antalya
+Konya
+Adana
+Trabzon
+Erzurum
+Eskişehir
+Diyarbakır
+Gaziantep
+Kayseri
+Samsun
+Edirne
+Çanakkale
+Osmanlı

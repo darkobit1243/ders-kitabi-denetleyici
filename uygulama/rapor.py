@@ -22,7 +22,8 @@ DEGERLENDIRME_DOSYASI = os.path.join(os.path.dirname(os.path.abspath(__file__)),
 
 KRITER_SIRASI = ["Yazım", "Tutarlılık", "Yaş Seviyesi", "İçerik Güvenliği"]
 KRITER_ACIKLAMALARI = {
-    "Yazım": "Sık yapılan yazım hataları, Türkçe sözlükte bulunmayan kelimeler ve noktalama kuralları.",
+    "Yazım": "Sık yapılan yazım hataları, Türkçe sözlükte bulunmayan kelimeler, bitişik yazılan \"mi\" ve \"ki\", "
+                 "küçük harfle yazılan özel adlar ve noktalama kuralları.",
     "Tutarlılık": "Kitabın farklı yerlerinde farklı sayılarla verilen aynı bilgi ve aynı kelimenin "
                   "farklı yazılışları.",
     "Yaş Seviyesi": "Ateşman, Çetinkaya-Uzun ve Bezirci-Yılmaz okunabilirlik formülleri ve sınıf düzeyine "

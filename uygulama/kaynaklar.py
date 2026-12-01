@@ -13,6 +13,8 @@ Kaynaklar" bölümü buradan üretilir; böylece ikisi her zaman aynı bilgiyi g
 KRITER_DAYANAKLARI = [
     ("Yazım ve noktalama", "Sık yapılan yazım hataları, noktalama işaretinden önce/sonra boşluk, aynı bağlacın tekrarı",
      "Resmî", "Türk Dil Kurumu, Yazım Kılavuzu (yazım ve noktalama kuralları)"),
+    ("Yazım ve noktalama", "Soru eki \"mi\" ve bağlaç olan \"ki\"nin ayrı yazılması; özel adların büyük harfle başlaması",
+     "Resmî", "Türk Dil Kurumu, Yazım Kılavuzu (soru eki mi'nin yazımı, ki bağlacının yazımı, büyük harflerin kullanımı)"),
     ("Yazım ve noktalama", "Türkçe sözlükte bulunmayan kelimeler",
      "Bilimsel", "zeyrek biçimbilim çözümleyicisi (Zemberek-NLP sözlüğü)"),
     ("Bilgi tutarlılığı", "Kitabın farklı yerlerinde farklı sayılarla verilen aynı bilgi",
@@ -76,6 +78,10 @@ PROJE_KURALLARI = [
     "ve Görsel/Şekil numaraları karşılaştırılmaz.",
     "Sık yapılan yazım hataları, ek sözlük, hassas ifade ve marka listeleri bu projede hazırlanmıştır ve "
     "düzenlenebilir dosyalarda tutulur.",
+    "Özel adlar listesi (ozel_adlar.txt) bu projede hazırlanmıştır; cins ad olarak da kullanılabilen adlar (Van, "
+    "Ordu, Mısır vb.) yanlış alarm vermemesi için listeye alınmamıştır.",
+    "Bitişik \"ki\" yalnızca ondan önceki kısım bir fiil veya \"öyle, ne, şu\" gibi bilinen bir kelimeyse raporlanır; "
+    "\"belki, sanki, oysaki, mademki, hâlbuki\" gibi bitişik yazılan bağlaçlar istisnadır.",
 ]
 
 SINIRLAMALAR = [
@@ -85,6 +91,9 @@ SINIRLAMALAR = [
     "için otomatik taranmaz, yalnızca kontrol listesinde yer alır.",
     "Matematik formülleri ve tablolar PDF'ten metin olarak okunamadığı için denetlenmez.",
     "Taranmış sayfalarda OCR kaynaklı okuma hataları olabileceği için sözlük kontrolü yapılmaz.",
+    "Bağlaç olan \"de/da\"nın yazımı denetlenmez: \"evde\" (bulunma eki) ile \"ev de\" (bağlaç) arasındaki fark "
+    "cümlenin anlamına bağlıdır ve kural tabanlı bir yöntemle güvenilir biçimde ayırt edilemez.",
+    "Kesme işaretinden sonraki ekler (ör. \"Ankara'da\") ve listede olmayan özel adlar denetlenmez.",
     "Kurallar ağırlıklı olarak 9. Sınıf matematik ders kitabı üzerinde ayarlanmıştır; başka derslerin "
     "kitaplarında sonuçlar farklı olabilir.",
 ]

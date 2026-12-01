@@ -164,6 +164,50 @@ def olc(pdf_yolu: str, sinif: int) -> dict:
     icerik_testi("Hassas ifade (çekimli)", lambda: rnd.choice(
         ["sigarasını", "alkollü", "kumara", "uyuşturucunun", "kavgaya", "öldürdüler", "dövüldü", "aptallar"]))
 
+    # 8-10) 10. haftada eklenen yazım kuralları. Ayrı bir rastgelelik kaynağı kullanılır; böylece
+    # önceki ölçümlerin (1-7 ve temiz paragraflar) sonuçları değişmez, eski ölçümle karşılaştırılabilir.
+    rnd2 = random.Random(TOHUM + 10)
+
+    def kelime_degistir_testi(ad, aday_mi, boz, aciklama_basi):
+        bulunan = denenen = 0
+        for p in rnd2.sample(havuz, len(havuz)):
+            if denenen == ORNEK_SAYISI:
+                break
+            adaylar = [k for k in re.findall(r"(?<![^\W\d_])[a-zçğıöşü]{3,}(?![^\W\d_])", p.metin) if aday_mi(k)]
+            if not adaylar:
+                continue
+            kelime = rnd2.choice(adaylar)
+            bozuk = boz(kelime)
+            if yazim_denetimi.sozlukte_var_mi(bozuk):
+                continue                 # bozulmuş hâli de geçerli bir kelimeyse hata sayılamaz
+            yeni = copy.copy(p)
+            yeni.metin = re.sub(rf"(?<![^\W\d_]){kelime}(?![^\W\d_])", bozuk, p.metin, count=1)
+            denenen += 1
+            bulunan += any(h.alinti == bozuk and h.aciklama.startswith(aciklama_basi)
+                           for h in yazim_denetimi.denetle(yeni))
+        sonuc[ad] = (bulunan, denenen)
+
+    def soru_eki_ekle(kelime):           # "kitap" -> "kitapmı", "ev" -> "evmi"
+        return kelime + "m" + yazim_denetimi.SORU_UNLUSU[yazim_denetimi.son_unlu(kelime)]
+
+    kelime_degistir_testi("Bitişik soru eki (\"mi\")",
+                          lambda k: yazim_denetimi.son_unlu(k) and yazim_denetimi.sozlukte_var_mi(k),
+                          soru_eki_ekle, "Soru eki")
+    kelime_degistir_testi("Bitişik \"ki\" bağlacı",
+                          lambda k: yazim_denetimi.sozlukte_var_mi(k) and yazim_denetimi.fiil_mi(k),
+                          lambda k: k + "ki", "Bağlaç olan")
+
+    bulunan = 0
+    for p in rnd2.sample(havuz, ORNEK_SAYISI):
+        ad = kucuk_harf(rnd2.choice(sorted(yazim_denetimi.OZEL_ADLAR.values())))
+        kelimeler_ = p.metin.split()
+        i = rnd2.randrange(1, len(kelimeler_) + 1)       # cümlenin başına değil, içine eklenir
+        yeni = copy.copy(p)
+        yeni.metin = " ".join(kelimeler_[:i] + [ad] + kelimeler_[i:])
+        bulunan += any(h.alinti == ad and h.aciklama.startswith("Özel adlar")
+                       for h in yazim_denetimi.denetle(yeni))
+    sonuc["Küçük harfle yazılmış özel ad"] = (bulunan, ORNEK_SAYISI)
+
     # Hata eklenmemiş paragraflarda bulgu sayısı
     temiz = rnd.sample(havuz, min(500, len(havuz)))
     ek_bulgu = sum(len(yazim_denetimi.denetle(p)) for p in temiz)

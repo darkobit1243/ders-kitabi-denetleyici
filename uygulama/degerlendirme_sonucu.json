@@ -1,12 +1,12 @@
 {
   "kitap": "matematik-9sinif-ders-kitabi-1kitap_20261006_102913_502.pdf",
   "sinif": 9,
-  "tarih": "09.11.2026",
+  "tarih": "01.12.2026",
   "yakalama": {
     "Yazım hatası (harf eksik)": {
-      "bulunan": 98,
+      "bulunan": 99,
       "denenen": 100,
-      "oran": 98.0
+      "oran": 99.0
     },
     "Noktalama (virgülden önce boşluk)": {
       "bulunan": 100,
@@ -34,6 +34,21 @@
       "oran": 100.0
     },
     "Hassas ifade (çekimli)": {
+      "bulunan": 100,
+      "denenen": 100,
+      "oran": 100.0
+    },
+    "Bitişik soru eki (\"mi\")": {
+      "bulunan": 99,
+      "denenen": 100,
+      "oran": 99.0
+    },
+    "Bitişik \"ki\" bağlacı": {
+      "bulunan": 100,
+      "denenen": 100,
+      "oran": 100.0
+    },
+    "Küçük harfle yazılmış özel ad": {
       "bulunan": 100,
       "denenen": 100,
       "oran": 100.0

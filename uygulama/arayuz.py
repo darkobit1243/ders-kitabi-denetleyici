@@ -155,7 +155,9 @@ def yontem_bolumu():
         with t2:
             st.markdown(
                 "**Yazım ve Noktalama.** Türkçe'de sık yapılan yazım hataları listesi, Türkçe biçimbilim "
-                "çözümleyicisi (zeyrek) ile sözlükte bulunmayan kelimeler ve noktalama kuralları.\n\n"
+                "çözümleyicisi (zeyrek) ile sözlükte bulunmayan kelimeler, bitişik yazılan soru eki \"mi\" ve bağlaç "
+                "\"ki\" (ör. \"gelecekmi\", \"biliyorumki\"), küçük harfle başlayan özel adlar (ör. \"türkiye\") ve "
+                "noktalama kuralları.\n\n"
                 "**Bilgi Tutarlılığı.** Kitabın bütünü taranır. Kelime kökleri neredeyse aynı olan ama farklı "
                 "sayılar içeren bildirme cümleleri çelişki olarak raporlanır. Aynı kelimenin hem bitişik hem ayrı "
                 "yazıldığı durumlar (ör. \"eş kenar\" / \"eşkenar\") da gösterilir.\n\n"
