@@ -19,6 +19,8 @@ if not defined PYTHON (
 if not defined PYTHON (
     echo [HATA] Python bulunamadi. Lutfen Python 3.11 veya ustunu kurun: https://www.python.org
     echo Kurulumda "Add python.exe to PATH" secenegini isaretleyin.
+    echo Tarayicida acilan "Gereksinimler" sayfasinda indirme baglantilari vardir.
+    powershell -NoProfile -ExecutionPolicy Bypass -File "gereksinimler.ps1" -Ac
     pause
     exit /b 1
 )
@@ -26,6 +28,7 @@ if not defined PYTHON (
 %PYTHON% -c "import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)"
 if errorlevel 1 (
     echo [HATA] Python 3.11 veya ustu gereklidir.
+    powershell -NoProfile -ExecutionPolicy Bypass -File "gereksinimler.ps1" -Ac
     pause
     exit /b 1
 )
@@ -43,6 +46,7 @@ if exist "paketler\" (
 )
 if errorlevel 1 (
     echo [HATA] Paketler kurulamadi. Internet baglantisini kontrol edin veya cevrimdisi kurulum icin README dosyasina bakin.
+    powershell -NoProfile -ExecutionPolicy Bypass -File "gereksinimler.ps1" -Ac
     pause
     exit /b 1
 )

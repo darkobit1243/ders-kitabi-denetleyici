@@ -88,6 +88,12 @@ DersKitabiDenetleyici/
 Taranmış (resim) sayfaları okumak için gereken Türkçe/İngilizce OCR dil dosyaları programla birlikte
 gelir (`uygulama\tessdata`); ayrıca Tesseract kurmaya gerek yoktur.
 
+**Gereksinim kontrolü:** `BASLAT.bat` her açılışta Python'u, sanal ortamı, paket sürümlerini ve OCR dil
+dosyalarını kontrol eder (`uygulama\gereksinimler.ps1`). Eksik bir bileşen varsa program açılmaz; bunun yerine
+tarayıcıda her bileşenin durumunu (✓ Hazır / ✗ Eksik / Farklı sürüm), ne yapılması gerektiğini ve resmî
+indirme sayfalarıyla GitHub bağlantılarını gösteren **Gereksinimler** sayfası (`uygulama\gereksinimler.html`)
+açılır. Sayfa internetten hiçbir şey yüklemez; bağlantılar yalnızca tıklanırsa açılır.
+
 **Kaldırma:** `uygulama\kaldir.bat` kısayolları ve kurulan paketleri siler; ardından klasör silinebilir.
 
 ### Çevrimdışı kurulum (internet bağlantısı olmayan bilgisayar)

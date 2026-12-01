@@ -23,3 +23,6 @@ denetim_raporu_*.html
 
 # Program calisma gunlugu
 hata_gunlugu.txt
+
+# Gereksinim kontrolunun sonucu (her bilgisayarda gereksinimler.ps1 ile yeniden olusturulur)
+gereksinim_durumu.js

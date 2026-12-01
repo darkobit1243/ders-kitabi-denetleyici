@@ -227,6 +227,22 @@ class OrnekKitaplarCevapAnahtari(unittest.TestCase):
 
 
 @unittest.skipUnless(os.path.exists(ORNEK_PDF), "ornek_kitap.pdf bulunamadı")
+class GereksinimKontrolu(unittest.TestCase):
+    """BASLAT.bat'ın açılışta yaptığı paket kontrolü (gereksinim_kontrol.py)."""
+
+    def test_kurulu_paketler_requirements_ile_ayni(self):
+        import gereksinim_kontrol
+        for p in (gereksinim_kontrol.paket_durumu(ad, surum) for ad, surum in gereksinim_kontrol.gereksinimleri_oku()):
+            self.assertEqual(p["durum"], "tamam", p)
+
+    def test_eksik_ve_farkli_surum(self):
+        import gereksinim_kontrol
+        self.assertEqual(gereksinim_kontrol.paket_durumu("boyle-bir-paket-yok", "1.0")["durum"], "eksik")
+        self.assertEqual(gereksinim_kontrol.paket_durumu("pandas", "0.0.1")["durum"], "farkli")
+        # zeyrek'in farklı sürümü programı çalıştırmaz: eksik sayılır
+        self.assertEqual(gereksinim_kontrol.paket_durumu("zeyrek", "0.0.1")["durum"], "eksik")
+
+
 class UctanUca(unittest.TestCase):
     """Bilinçli hatalar içeren test PDF'inde üç kriterin de hatasını bulmalı."""
 

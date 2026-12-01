@@ -13,15 +13,23 @@ if not exist "%USERPROFILE%\.streamlit\credentials.toml" (
     )
 )
 
+rem Gereksinim kontrolu: Python, sanal ortam, paketler ve OCR dosyalari. Eksik varsa tarayicida
+rem eksikleri ve resmi indirme baglantilarini gosteren gereksinimler.html sayfasi acilir.
+echo Gereksinimler kontrol ediliyor...
+powershell -NoProfile -ExecutionPolicy Bypass -File "gereksinimler.ps1"
+if errorlevel 1 (
+    echo.
+    echo [HATA] Programin calismasi icin gereken bilesenler eksik.
+    echo Tarayicida acilan "Gereksinimler" sayfasindaki adimlari uygulayin.
+    pause
+    exit /b 1
+)
+
 rem Gelistirme bilgisayarinda proje klasorunun disindaki sanal ortam da kullanilabilir
 if exist ".venv\Scripts\python.exe" (
     set PYTHON=".venv\Scripts\python.exe"
-) else if exist "..\..\.venv\Scripts\python.exe" (
-    set PYTHON="..\..\.venv\Scripts\python.exe"
 ) else (
-    echo [HATA] Program kurulmamis. Once KURULUM.bat dosyasina cift tiklayin.
-    pause
-    exit /b 1
+    set PYTHON="..\..\.venv\Scripts\python.exe"
 )
 
 echo ============================================================

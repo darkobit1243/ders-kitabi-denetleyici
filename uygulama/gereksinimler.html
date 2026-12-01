@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ders Kitabı Denetleyici – Gereksinimler</title>
+<link rel="icon" href="simge.png">
+<!-- gereksinimler.ps1 bu bilgisayardaki durumu gereksinim_durumu.js dosyasına yazar; bu sayfa onu gösterir.
+     Sayfa hiçbir internet kaynağı yüklemez. Bağlantılar yalnızca kullanıcı tıklarsa açılır. -->
+<script src="gereksinim_durumu.js"></script>
+<style>
+  :root { --lacivert: #12315f; --yesil: #2e7d32; --kirmizi: #c62828; --turuncu: #b26a00; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #f4f6fa; color: #1a202c; padding: 24px 16px; }
+  .sayfa { max-width: 960px; margin: 0 auto; }
+  .bant { background: linear-gradient(135deg, var(--lacivert) 0%, #1d4a8a 100%); color: #fff; border-radius: 14px;
+          padding: 20px 24px; display: flex; gap: 18px; align-items: center; box-shadow: 0 4px 14px rgba(18,49,95,.18); }
+  .bant img { width: 60px; height: 60px; border-radius: 12px; background: #fff; padding: 4px; }
+  .bant h1 { margin: 0; font-size: 1.4rem; }
+  .bant p { margin: 4px 0 0; color: #d7e2f3; font-size: .9rem; }
+  .ozet { margin: 18px 0; border-radius: 12px; padding: 16px 20px; font-size: 1rem; border: 1px solid; }
+  .ozet b { font-size: 1.1rem; }
+  .ozet.hata { background: #fdecea; border-color: #f5c2bd; color: #8a1c12; }
+  .ozet.tamam { background: #e8f5e9; border-color: #b7dfba; color: #1b5e20; }
+  .ozet.bilgi { background: #eef3fa; border-color: #d3deee; color: #12315f; }
+  h2 { color: var(--lacivert); font-size: 1.1rem; margin: 26px 0 10px; }
+  .kart { background: #fff; border: 1px solid #e1e6ee; border-radius: 12px; padding: 16px 20px; }
+  ol.adimlar { margin: 0; padding-left: 22px; line-height: 1.7; }
+  ol.adimlar li { margin-bottom: 6px; }
+  code { background: #eef2f8; border-radius: 5px; padding: 1px 6px; font-family: Consolas, monospace; font-size: .9em; }
+  .tablo-kap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; background: #fff; font-size: .9rem; min-width: 720px; }
+  th { background: #e8eef7; color: var(--lacivert); text-align: left; padding: 9px 10px; }
+  td { border-top: 1px solid #e1e6ee; padding: 9px 10px; vertical-align: top; }
+  td small { color: #5a6577; }
+  .rozet { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: .8rem; font-weight: 600;
+           white-space: nowrap; color: #fff; }
+  .r-tamam { background: var(--yesil); } .r-eksik { background: var(--kirmizi); }
+  .r-farkli { background: var(--turuncu); } .r-bilinmiyor { background: #8a94a6; }
+  a { color: #1f5fbf; } a.dugme { display: inline-block; background: var(--lacivert); color: #fff; text-decoration: none;
+       border-radius: 8px; padding: 4px 10px; font-size: .82rem; margin: 2px 4px 2px 0; white-space: nowrap; }
+  a.dugme.ikincil { background: #fff; color: var(--lacivert); border: 1px solid #c9d3e2; }
+  .not { font-size: .82rem; color: #6b778a; margin-top: 18px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="sayfa">
+  <div class="bant">
+    <img src="simge.png" alt="">
+    <div>
+      <h1>Ders Kitabı Denetleyici – Gereksinimler</h1>
+      <p>Programın çalışması için gereken bileşenler ve bu bilgisayardaki durumları</p>
+    </div>
+  </div>
+
+  <div id="ozet" class="ozet bilgi">Durum bilgisi bulunamadı. Kontrol için <code>BASLAT.bat</code> dosyasını çalıştırın;
+    aşağıdaki liste programın gereksinimlerini gösterir.</div>
+
+  <div id="cozum-kutu" style="display:none">
+    <h2>Ne yapmalısınız?</h2>
+    <div class="kart"><ol class="adimlar" id="cozum"></ol></div>
+  </div>
+
+  <h2>Bileşenler</h2>
+  <div class="tablo-kap">
+    <table>
+      <thead><tr><th>Bileşen</th><th>Ne için gerekli</th><th>Gereken</th><th>Bu bilgisayarda</th><th>Durum</th>
+                 <th>Resmî kaynaklar</th><th>Lisans</th></tr></thead>
+      <tbody id="tablo"></tbody>
+    </table>
+  </div>
+
+  <div class="not">
+    Paketleri tek tek indirmenize gerek yoktur: <code>KURULUM.bat</code> hepsini doğru sürümleriyle kurar.
+    Bağlantılar bileşenlerin resmî sayfalarını ve kaynak kodlarını (GitHub) göstermek içindir.<br>
+    İnternet bağlantısı olmayan bir bilgisayar için: internetli bir bilgisayarda
+    <code>uygulama\paketleri_hazirla.bat</code> çalıştırılır, oluşan <code>uygulama\paketler</code> klasörüyle birlikte
+    kopyalanan program <code>KURULUM.bat</code> ile internetsiz kurulur (iki bilgisayarda Python sürümü aynı olmalıdır).<br>
+    <span id="tarih"></span>
+  </div>
+</div>
+
+<script>
+  // Bileşenlerin resmî bağlantıları (paketlerin kendi kayıtlarındaki adresler)
+  var BILESENLER = [
+    { anahtar: "python", ad: "Python", amac: "Programın yazıldığı dil", gereken: "3.11 veya üstü", lisans: "PSF",
+      baglantilar: [["İndir (python.org)", "https://www.python.org/downloads/windows/"],
+                    ["GitHub", "https://github.com/python/cpython"]],
+      not: "Kurulumun ilk ekranında <b>Add python.exe to PATH</b> kutusunu işaretleyin." },
+    { anahtar: "pymupdf", ad: "PyMuPDF", amac: "PDF okuma, OCR ve sayfa önizleme", lisans: "AGPL-3.0",
+      baglantilar: [["PyPI", "https://pypi.org/project/PyMuPDF/"], ["GitHub", "https://github.com/pymupdf/pymupdf"],
+                    ["Belgeler", "https://pymupdf.readthedocs.io/"]] },
+    { anahtar: "zeyrek", ad: "zeyrek", amac: "Türkçe biçimbilim çözümleyicisi (yazım denetimi)", lisans: "MIT",
+      baglantilar: [["PyPI", "https://pypi.org/project/zeyrek/"], ["GitHub", "https://github.com/obulat/zeyrek"]],
+      not: "Sürüm değiştirilmemelidir; program bu sürümdeki bir hatayı düzelten kod içerir." },
+    { anahtar: "streamlit", ad: "Streamlit", amac: "Yerel web arayüzü", lisans: "Apache 2.0",
+      baglantilar: [["PyPI", "https://pypi.org/project/streamlit/"], ["GitHub", "https://github.com/streamlit/streamlit"],
+                    ["Belgeler", "https://docs.streamlit.io/"]] },
+    { anahtar: "pandas", ad: "pandas", amac: "Bulgu tabloları ve Excel (CSV) çıktısı", lisans: "BSD-3",
+      baglantilar: [["PyPI", "https://pypi.org/project/pandas/"], ["GitHub", "https://github.com/pandas-dev/pandas"],
+                    ["Belgeler", "https://pandas.pydata.org/docs/"]] },
+    { anahtar: "ocr", ad: "Tesseract dil dosyaları", amac: "Taranmış (resim) sayfaları okuma (Türkçe, İngilizce)",
+      gereken: "tur, eng", lisans: "Apache 2.0", istege_bagli: true,
+      baglantilar: [["tur.traineddata", "https://github.com/tesseract-ocr/tessdata_fast/raw/main/tur.traineddata"],
+                    ["eng.traineddata", "https://github.com/tesseract-ocr/tessdata_fast/raw/main/eng.traineddata"],
+                    ["GitHub", "https://github.com/tesseract-ocr/tessdata_fast"]],
+      not: "Program ile birlikte gelir (<code>uygulama\\tessdata</code>). Eksikse metin içeren sayfalar yine okunur." }
+  ];
+
+  var ROZET = { tamam: ["r-tamam", "✓ Hazır"], eksik: ["r-eksik", "✗ Eksik"], farkli: ["r-farkli", "! Farklı sürüm"],
+                bilinmiyor: ["r-bilinmiyor", "Bilinmiyor"], yanlis: ["r-eksik", "✗ Yanlış sürüm"] };
+  var D = window.DURUM || null;
+
+  function paket(ad) {
+    if (!D || !D.paketler) return null;
+    var liste = [].concat(D.paketler);
+    for (var i = 0; i < liste.length; i++) if (liste[i].ad.toLowerCase() === ad) return liste[i];
+    return null;
+  }
+
+  function satirDurumu(b) {
+    if (!D) return { durum: "bilinmiyor", kurulu: "–", gereken: b.gereken || "" };
+    if (b.anahtar === "python") {
+      return { durum: !D.python ? "eksik" : (D.python_tamam ? "tamam" : "eksik"), kurulu: D.python || "bulunamadı",
+               gereken: b.gereken };
+    }
+    if (b.anahtar === "ocr") {
+      var ocr = [].concat(D.ocr || []), eksik = ocr.filter(function (o) { return !o.var; }).map(function (o) { return o.ad; });
+      return { durum: eksik.length ? "eksik" : "tamam", kurulu: eksik.length ? "eksik: " + eksik.join(", ") : "tur, eng",
+               gereken: b.gereken };
+    }
+    var p = paket(b.anahtar);
+    if (!D.sanal_ortam || !p || !p.kurulu) {
+      return { durum: "eksik", kurulu: D.sanal_ortam ? "kurulu değil" : "kurulum yapılmamış", gereken: p ? p.gereken : "" };
+    }
+    // Sürümü değiştirilmemesi gereken paketin (zeyrek) farklı sürümü kuruluysa "eksik" gelir
+    return { durum: p.durum === "eksik" ? "yanlis" : p.durum, kurulu: p.kurulu, gereken: p.gereken };
+  }
+
+  var tablo = document.getElementById("tablo"), eksikler = [];
+  BILESENLER.forEach(function (b) {
+    var s = satirDurumu(b), r = ROZET[s.durum];
+    if (s.durum !== "tamam" && s.durum !== "bilinmiyor") eksikler.push({ b: b, s: s });
+    var linkler = b.baglantilar.map(function (l, i) {
+      return '<a class="dugme' + (i ? ' ikincil' : '') + '" href="' + l[1] + '" target="_blank" rel="noopener">' + l[0] + '</a>';
+    }).join("");
+    var tr = document.createElement("tr");
+    tr.innerHTML = "<td><b>" + b.ad + "</b>" + (b.istege_bagli ? "<br><small>isteğe bağlı</small>" : "") + "</td>" +
+      "<td>" + b.amac + (b.not ? "<br><small>" + b.not + "</small>" : "") + "</td>" +
+      "<td>" + (s.gereken || "") + "</td><td>" + s.kurulu + "</td>" +
+      '<td><span class="rozet ' + r[0] + '">' + r[1] + "</span></td><td>" + linkler + "</td><td>" + b.lisans + "</td>";
+    tablo.appendChild(tr);
+  });
+
+  if (D) {
+    document.getElementById("tarih").textContent = "Kontrol zamanı: " + D.tarih;
+    var ozet = document.getElementById("ozet"), cozum = [];
+    var zorunluEksik = eksikler.filter(function (e) { return !e.b.istege_bagli && (e.s.durum === "eksik" || e.s.durum === "yanlis"); });
+    if (!D.python || !D.python_tamam) {
+      cozum.push('<b>Python 3.11 veya üstünü kurun:</b> <a href="https://www.python.org/downloads/windows/" target="_blank" rel="noopener">python.org/downloads/windows</a> ' +
+                 'adresinden indirin. Kurulumun ilk ekranında <b>Add python.exe to PATH</b> kutusunu işaretleyin.' +
+                 (D.python ? " (Bu bilgisayardaki sürüm: " + D.python + ")" : ""));
+    }
+    if (zorunluEksik.some(function (e) { return e.b.anahtar !== "python"; }) || !D.sanal_ortam) {
+      cozum.push("Program klasöründeki <code>KURULUM.bat</code> dosyasına çift tıklayın. Gerekli paketler doğru sürümleriyle " +
+                 "kurulur (internet bağlantısı gerekir; internetsiz kurulum için sayfanın altındaki nota bakın).");
+    }
+    if (eksikler.some(function (e) { return e.s.durum === "farkli"; })) {
+      cozum.push("Turuncu işaretli paketlerin farklı bir sürümü kurulu. Program çalışabilir, ama sorun olursa " +
+                 "<code>KURULUM.bat</code> dosyasını yeniden çalıştırarak test edilmiş sürümleri kurun.");
+    }
+    if (eksikler.some(function (e) { return e.b.anahtar === "ocr"; })) {
+      cozum.push("OCR dil dosyaları eksik: tablodaki bağlantılardan indirip <code>uygulama\\tessdata</code> klasörüne koyun " +
+                 "(isteğe bağlı; yalnızca taranmış sayfalar için gerekir).");
+    }
+    if (zorunluEksik.length) {
+      ozet.className = "ozet hata";
+      ozet.innerHTML = "<b>Program başlatılamadı: bazı bileşenler eksik.</b><br>Aşağıdaki adımları sırayla uygulayın, " +
+                       "ardından <code>BASLAT.bat</code> dosyasını veya masaüstü kısayolunu yeniden açın.";
+    } else {
+      ozet.className = "ozet tamam";
+      ozet.innerHTML = "<b>Bütün zorunlu bileşenler hazır.</b> Program bu bilgisayarda çalışabilir.";
+    }
+    if (cozum.length) {
+      document.getElementById("cozum").innerHTML = cozum.map(function (c) { return "<li>" + c + "</li>"; }).join("");
+      document.getElementById("cozum-kutu").style.display = "block";
+    }
+  }
+</script>
+</body>
+</html>
