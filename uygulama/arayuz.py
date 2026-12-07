@@ -26,6 +26,7 @@ _acilis.markdown(stil.acilis_ekrani(), unsafe_allow_html=True)
 import pandas as pd                                                   # noqa: E402
 import pymupdf                                                        # noqa: E402
 
+import inceleme                                                       # noqa: E402
 import kaynaklar                                                      # noqa: E402
 from denetleyici import ADIMLAR, kitabi_denetle                       # noqa: E402
 from kontrol_listesi import KAPSAM_NOTU, KAYNAK, durumlar             # noqa: E402
@@ -44,17 +45,35 @@ KRITER_RENKLERI_PDF = {"Yazım": (0.78, 0.16, 0.16), "Tutarlılık": (0.12, 0.37
 
 
 
-@st.cache_data(show_spinner=False)
-def denetle(pdf_baytlari: bytes, dosya_adi: str, sinif: int, _ilerleme=None):
-    """Aynı PDF ve sınıf için denetimi bir kez yapar; sonucu Streamlit önbelleğinde saklar.
-    _ilerleme alt çizgiyle başladığı için Streamlit önbellek anahtarına katmaz."""
+ONBELLEK_BOYUTU = 5   # en son denetlenen 5 kitabın sonucu bellekte tutulur
+
+
+@st.cache_resource
+def sonuc_onbellegi() -> dict:
+    """Program açık kaldığı sürece bütün oturumların paylaştığı sözlük: (md5, sınıf) -> (hatalar, istatistik)."""
+    return {}
+
+
+def denetle(pdf_baytlari: bytes, dosya_adi: str, sinif: int, ilerleme=None):
+    """Aynı PDF ve sınıf için denetimi bir kez yapar; ikinci denetimde sonuç önbellekten gelir.
+
+    Streamlit'in st.cache_data önbelleği kullanılmaz: o önbellek, fonksiyonun içinden ekrana yazılmasına
+    (ilerleme ekranı) izin vermiyor ve "Dosya denetlenemedi" hatası veriyordu.
+    """
+    onbellek = sonuc_onbellegi()
+    anahtar = (hashlib.md5(pdf_baytlari).hexdigest(), sinif)
+    if anahtar in onbellek:
+        return onbellek[anahtar]
     os.makedirs(YUKLEME_KLASORU, exist_ok=True)
     yol = os.path.join(YUKLEME_KLASORU, os.path.basename(dosya_adi))
     with open(yol, "wb") as f:
         f.write(pdf_baytlari)
-    hatalar, ist = kitabi_denetle(yol, sinif, ilerleme=_ilerleme)
+    hatalar, ist = kitabi_denetle(yol, sinif, ilerleme=ilerleme)
     with pymupdf.open(yol) as belge:
         ist["sayfa_sayisi"] = len(belge)
+    if len(onbellek) >= ONBELLEK_BOYUTU:
+        onbellek.pop(next(iter(onbellek)))           # en eski sonucu çıkar
+    onbellek[anahtar] = (hatalar, ist)
     return hatalar, ist
 
 
@@ -73,19 +92,26 @@ def sayfa_goruntusu(pdf_baytlari: bytes, hata) -> bytes:
         return sayfa.get_pixmap(dpi=120).tobytes("png")
 
 
-SUTUNLAR = ["Sayfa", "Paragraf", "Kriter", "İnceleme Ölçütü", "Açıklama", "Alıntı", "Öneri"]
+SUTUNLAR = ["Karar", "Sayfa", "Paragraf", "Kriter", "İnceleme Ölçütü", "Açıklama", "Alıntı", "Öneri", "Not"]
 
 
-def tabloya_cevir(hatalar) -> pd.DataFrame:
-    return pd.DataFrame([{
-        "Sayfa": h.sayfa,
-        "Paragraf": h.paragraf_no,
-        "Kriter": h.kriter,
-        "İnceleme Ölçütü": olcut_etiketi(h),
-        "Açıklama": h.aciklama,
-        "Alıntı": h.alinti,
-        "Öneri": h.oneri,
-    } for h in hatalar], columns=SUTUNLAR)
+def tabloya_cevir(hatalar, veri: dict) -> pd.DataFrame:
+    """Bulgular ve inceleyicinin kararları (veri: inceleme.yukle() sonucu)."""
+    satirlar = []
+    for h in hatalar:
+        k = inceleme.karar(veri, h)
+        satirlar.append({
+            "Karar": inceleme.KARAR_SIMGELERI[k["karar"]],
+            "Sayfa": h.sayfa,
+            "Paragraf": h.paragraf_no,
+            "Kriter": h.kriter,
+            "İnceleme Ölçütü": olcut_etiketi(h),
+            "Açıklama": h.aciklama,
+            "Alıntı": h.alinti,
+            "Öneri": h.oneri,
+            "Not": k.get("not", ""),
+        })
+    return pd.DataFrame(satirlar, columns=SUTUNLAR)
 
 
 def dogruluk_metni() -> str:
@@ -101,7 +127,10 @@ def dogruluk_metni() -> str:
             f"{d.get('temiz_paragraf_icerik_bulgusu', '-')} içerik güvenliği bulgusu çıkmıştır.")
 
 
-def kontrol_listesi_tablosu(hatalar) -> pd.DataFrame:
+BOS_KARAR = "—"   # kontrol listesinde henüz karar verilmemiş madde
+
+
+def kontrol_listesi_tablosu(hatalar, kayitli: dict) -> pd.DataFrame:
     satirlar = []
     for madde, baslik, icerik, durum, sayi in durumlar(hatalar):
         if baslik:
@@ -110,7 +139,7 @@ def kontrol_listesi_tablosu(hatalar) -> pd.DataFrame:
             "Madde": madde,
             "Kriter": icerik,
             "Program": durum + (f" – {sayi} bulgu" if sayi is not None else ""),
-            "Uygun": False,
+            "İnceleyici kararı": kayitli.get(madde, BOS_KARAR),
         })
     return pd.DataFrame(satirlar)
 
@@ -218,6 +247,19 @@ with st.sidebar:
     st.markdown(stil.kenar_adim(3, "Denetimi başlatın"), unsafe_allow_html=True)
     baslat = st.button("Denetle", type="primary", width="stretch", disabled=pdf_baytlari is None)
 
+    # İnceleyici bilgileri bu bilgisayarda saklanır ve denetim raporuna yazılır
+    if "inceleyici_ad" not in st.session_state:
+        _kayitli = inceleme.inceleyici_yukle()
+        st.session_state["inceleyici_ad"], st.session_state["inceleyici_kurum"] = _kayitli["ad"], _kayitli["kurum"]
+
+    def _inceleyici_kaydet():
+        inceleme.inceleyici_kaydet(st.session_state["inceleyici_ad"], st.session_state["inceleyici_kurum"])
+
+    with st.expander("👤 İnceleyici bilgileri", expanded=False):
+        st.text_input("Adı soyadı", key="inceleyici_ad", on_change=_inceleyici_kaydet)
+        st.text_input("Kurumu / birimi", key="inceleyici_kurum", on_change=_inceleyici_kaydet)
+        st.caption("Denetim raporuna yazılır; yalnızca bu bilgisayarda saklanır.")
+
     ocr = "✔ Taranmış sayfalar için OCR hazır" if TESSDATA else "⚠ OCR dil dosyaları bulunamadı"
     st.markdown(f'<div class="durum">🔒 Yerel çalışma: dosyalar internete gönderilmez<br>{ocr}</div>',
                 unsafe_allow_html=True)
@@ -241,7 +283,7 @@ if baslat:
 
     ilerleme_goster(0, 0, "Hazırlanıyor")
     try:
-        st.session_state["sonuc"] = denetle(pdf_baytlari, pdf_adi, sinif, _ilerleme=ilerleme_goster)
+        st.session_state["sonuc"] = denetle(pdf_baytlari, pdf_adi, sinif, ilerleme=ilerleme_goster)
         st.session_state["anahtar"] = anahtar
         st.session_state["tarih"] = datetime.now()
         ekran.empty()
@@ -260,6 +302,10 @@ if anahtar is None or st.session_state.get("anahtar") != anahtar:
 
 hatalar, ist = st.session_state["sonuc"]
 sayilar = {k: sum(h.kriter == k for h in hatalar) for k in KRITERLER}
+kitap_anahtari = anahtar[0]                      # PDF içeriğinin md5 özeti: kararlar bu anahtarla saklanır
+inceleme_verisi = inceleme.yukle(kitap_anahtari)
+inceleme_ozeti = inceleme.ozet(hatalar, inceleme_verisi)
+inceleyici = {"ad": st.session_state.get("inceleyici_ad", ""), "kurum": st.session_state.get("inceleyici_kurum", "")}
 
 # ---------------- Özet ----------------
 tarih = st.session_state.get("tarih")
@@ -274,6 +320,11 @@ kartlar += [(sayilar[k], f"{k} bulgusu", stil.KRITER_RENKLERI_HEX[k]) for k in K
 kartlar.append((len(hatalar), "Toplam olası hata", "#2e7d32"))
 for sutun, (deger, etiket, renk) in zip(st.columns(len(kartlar)), kartlar):
     sutun.markdown(stil.ozet_karti(deger, etiket, renk), unsafe_allow_html=True)
+
+if hatalar:
+    io = inceleme_ozeti
+    st.markdown(stil.inceleme_durumu(io["incelenen"], io["toplam"], io[inceleme.HATA], io[inceleme.HATA_DEGIL]),
+                unsafe_allow_html=True)
 
 if ist["metinsiz_sayfalar"]:
     st.warning(f"Şu sayfalarda metin okunamadı: {', '.join(map(str, ist['metinsiz_sayfalar']))}")
@@ -297,24 +348,37 @@ if o and o["olculen_paragraf"]:
 st.write("")
 ad = os.path.splitext(pdf_adi)[0]
 i1, i2, _ = st.columns([1, 1, 2])
-i1.download_button("📄 Denetim raporu", html_rapor(hatalar, ist, pdf_adi, sinif, tarih).encode("utf-8"),
+i1.download_button("📄 Denetim raporu", html_rapor(hatalar, ist, pdf_adi, sinif, tarih, inceleme_verisi,
+                                                   inceleyici).encode("utf-8"),
                    file_name=f"denetim_raporu_{ad}.html", mime="text/html", width="stretch",
                    help="Yazdırılabilir rapor; tarayıcıda açıp Ctrl+P ile PDF olarak kaydedebilirsiniz.")
 i2.download_button("📊 Excel tablosu",
-                   tabloya_cevir(hatalar).to_csv(index=False, sep=";").encode("utf-8-sig"),
+                   tabloya_cevir(hatalar, inceleme_verisi).to_csv(index=False, sep=";").encode("utf-8-sig"),
                    file_name=f"bulgular_{ad}.csv", mime="text/csv", width="stretch", disabled=not hatalar,
-                   help="Bütün bulgular; Excel ile açılabilen CSV dosyası.")
+                   help="Bütün bulgular ve inceleyici kararları; Excel ile açılabilen CSV dosyası.")
 
-with st.expander("📋 İnceleme Kontrol Listesi (27 madde)"):
+# Kontrol listesinde bir seçim yapılınca sayfa yenilenir; liste kapanmasın diye açık kalması hatırlanır
+with st.expander("📋 İnceleme Kontrol Listesi (27 madde)", expanded=st.session_state.get("kontrol_acik", False)):
     st.caption(f"Kaynak: {KAYNAK}. {KAPSAM_NOTU} Madde metinleri kısaltılmıştır. Otomatik taranan maddelerde "
-               "bulgu sayısı verilmiştir; diğerleri uzman değerlendirmesi gerektirir. \"Uygun\" sütunu "
-               "inceleyicinin işaretlemesi içindir ve yalnızca bu oturumda tutulur; yazdırılabilir raporda "
-               "boş kutular yer alır.")
-    st.data_editor(kontrol_listesi_tablosu(hatalar), hide_index=True, width="stretch", disabled=["Madde", "Kriter", "Program"],
-                   column_config={"Madde": st.column_config.TextColumn(width="small"),
-                                  "Kriter": st.column_config.TextColumn(width="large"),
-                                  "Program": st.column_config.TextColumn(width="large"),
-                                  "Uygun": st.column_config.CheckboxColumn(width="small")})
+               "bulgu sayısı verilmiştir; diğerleri uzman değerlendirmesi gerektirir. \"İnceleyici kararı\" "
+               "sütunundaki seçimler bu bilgisayarda kaydedilir ve denetim raporuna yazılır.")
+    kayitli_liste = inceleme_verisi["kontrol_listesi"]
+    duzenlenen = st.data_editor(
+        kontrol_listesi_tablosu(hatalar, kayitli_liste), hide_index=True, width="stretch",
+        disabled=["Madde", "Kriter", "Program"], key=f"kontrol_{kitap_anahtari}",
+        column_config={"Madde": st.column_config.TextColumn(width="small"),
+                       "Kriter": st.column_config.TextColumn(width="large"),
+                       "Program": st.column_config.TextColumn(width="medium"),
+                       "İnceleyici kararı": st.column_config.SelectboxColumn(
+                           options=[BOS_KARAR, inceleme.UYGUN, inceleme.UYGUN_DEGIL], width="medium",
+                           help="Çift tıklayıp Uygun / Uygun değil seçin")})
+    yeni_liste = {r["Madde"]: r["İnceleyici kararı"] for _, r in duzenlenen.iterrows()
+                  if r["İnceleyici kararı"] in (inceleme.UYGUN, inceleme.UYGUN_DEGIL)}
+    if yeni_liste != kayitli_liste:
+        st.session_state["kontrol_acik"] = True
+        inceleme.kontrol_listesi_kaydet(kitap_anahtari, pdf_adi, yeni_liste)
+        inceleme_verisi["kontrol_listesi"] = yeni_liste
+        st.rerun()                                   # liste açık olarak yeniden çizilsin
 
 if not hatalar:
     st.success("Bu kitapta olası hata bulunamadı.")
@@ -323,24 +387,31 @@ if not hatalar:
 
 # ---------------- Bulgular ve sayfa önizleme ----------------
 st.markdown('<div class="bolum-baslik">Bulgular</div>', unsafe_allow_html=True)
-f1, f2 = st.columns([2, 1])
 secenekler = ["Tümü"] + [k for k in KRITERLER if sayilar[k]]
-secilen = f1.segmented_control(
+secilen = st.segmented_control(
     "Kriter", secenekler, default="Tümü", label_visibility="collapsed",
     format_func=lambda k: f"Tümü ({len(hatalar)})" if k == "Tümü" else f"{stil.KRITER_SIMGELERI[k]} {k} ({sayilar[k]})",
 ) or "Tümü"
+f3, f2, _ = st.columns([2, 2, 1])
+KARAR_SECENEKLERI = ["Tümü", inceleme.INCELENMEDI, inceleme.HATA, inceleme.HATA_DEGIL]
+secilen_karar = f3.selectbox(
+    "Karar", KARAR_SECENEKLERI, label_visibility="collapsed",
+    format_func=lambda k: "Bütün kararlar" if k == "Tümü" else f"{inceleme.KARAR_ADLARI[k]} ({inceleme_ozeti[k]})")
 arama = f2.text_input("Ara", placeholder="🔍 Bulgularda ara (ör. bulnuz, uzun)", label_visibility="collapsed")
 
 gosterilecek = [h for h in hatalar if (secilen == "Tümü" or h.kriter == secilen)
+                and (secilen_karar == "Tümü" or inceleme.karar(inceleme_verisi, h)["karar"] == secilen_karar)
                 and (not arama or arama.lower() in (h.aciklama + " " + h.alinti).lower())]
 
 sol, sag = st.columns([3, 2], gap="large")
 with sol:
-    st.caption(f"{len(gosterilecek)} bulgu · Kitabın ilgili sayfasını görmek için bir satır seçin.")
+    st.caption(f"{len(gosterilecek)} bulgu · Kitabın ilgili sayfasını görmek ve karar vermek için bir satır seçin.")
     secim = st.dataframe(
-        tabloya_cevir(gosterilecek), width="stretch", hide_index=True, height=560,
-        on_select="rerun", selection_mode="single-row",
+        tabloya_cevir(gosterilecek, inceleme_verisi), width="stretch", hide_index=True, height=560,
+        on_select="rerun", selection_mode="single-row", key=f"bulgular_{kitap_anahtari}",
         column_config={
+            "Karar": st.column_config.TextColumn(width="small"),
+            "Not": st.column_config.TextColumn(width="medium"),
             "Sayfa": st.column_config.NumberColumn(width="small"),
             "Paragraf": st.column_config.NumberColumn("Prg.", width="small"),
             "Kriter": st.column_config.TextColumn(width="small"),
@@ -363,6 +434,26 @@ with sag:
         st.markdown(stil.ayrinti_karti("Alıntı", h.alinti, renk), unsafe_allow_html=True)
         if h.oneri:
             st.markdown(stil.ayrinti_karti("Öneri", h.oneri, renk), unsafe_allow_html=True)
+
+        # İnceleyici kararı: seçildiği anda bu bilgisayarda kaydedilir
+        kimlik = inceleme.bulgu_kimligi(h)
+        kayit = inceleme.karar(inceleme_verisi, h)
+        karar_anahtari, not_anahtari = f"karar_{kitap_anahtari}_{kimlik}", f"not_{kitap_anahtari}_{kimlik}"
+        if karar_anahtari not in st.session_state:
+            st.session_state[karar_anahtari] = kayit["karar"]
+            st.session_state[not_anahtari] = kayit.get("not", "")
+
+        def _karari_kaydet(ka=karar_anahtari, na=not_anahtari, kml=kimlik):
+            inceleme.karar_kaydet(kitap_anahtari, pdf_adi, kml, st.session_state[ka], st.session_state[na])
+            st.toast("İnceleme kararı kaydedildi", icon="✅")
+
+        st.markdown('<div class="bolum-baslik" style="margin-top:6px">İnceleyici kararı</div>', unsafe_allow_html=True)
+        st.radio("İnceleyici kararı", [inceleme.INCELENMEDI, inceleme.HATA, inceleme.HATA_DEGIL], key=karar_anahtari,
+                 format_func=inceleme.KARAR_ADLARI.get, horizontal=True, label_visibility="collapsed",
+                 on_change=_karari_kaydet)
+        st.text_area("Not", key=not_anahtari, on_change=_karari_kaydet, height=80,
+                     placeholder="İsteğe bağlı not (ör. \"Kitabın 2. baskısında düzeltilmiş\")",
+                     help="Not, kutudan çıkınca veya Ctrl+Enter ile kaydedilir.")
         st.image(sayfa_goruntusu(pdf_baytlari, h), width="stretch")
     else:
         st.markdown('<div class="bos-onizleme">📄<br><br>Soldaki tablodan bir bulgu seçtiğinizde<br>'

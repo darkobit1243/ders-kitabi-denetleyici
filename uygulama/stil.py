@@ -134,6 +134,15 @@ section[data-testid="stSidebar"] {{ background: #fff; border-right: 1px solid #e
 .yukleme-not {{ margin-top: 14px; font-size: .82rem; color: #6b778a; background: #f4f6fa; border-radius: 8px;
   padding: 8px 12px; }}
 
+/* İnceleme ilerlemesi */
+.inceleme {{ background: #fff; border: 1px solid #e1e6ee; border-radius: 12px; padding: 12px 16px; margin: 12px 0 4px; }}
+.inceleme-ust {{ display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px;
+  margin-bottom: 8px; }}
+.inceleme-ust b {{ color: {LACIVERT}; }}
+.inceleme-sayilar span {{ margin-left: 14px; font-size: .88rem; color: #4a5568; white-space: nowrap; }}
+.inceleme-sayilar i {{ display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }}
+.inceleme-cubuk {{ height: 10px; background: #e8eef7; border-radius: 999px; overflow: hidden; display: flex; }}
+
 /* Dosya yükleme alanını Türkçeleştir (Streamlit bu metinleri İngilizce gösteriyor) */
 [data-testid="stFileUploaderDropzone"] button [data-testid="stMarkdownContainer"],
 [data-testid="stFileUploaderDropzone"] button [data-testid="stIconMaterial"] {{ display: none !important; }}
@@ -198,6 +207,25 @@ def dayanak_tablosu(satirlar) -> str:
         f"<td>{escape(d)}</td></tr>" for k, n, t, d in satirlar)
     return ("<table class='dayanak-tablo'><tr><th>Kriter</th><th>Neye bakılıyor</th><th>Tür</th><th>Dayanak</th></tr>"
             f"{govde}</table>")
+
+
+def inceleme_durumu(incelenen: int, toplam: int, hata: int, hata_degil: int) -> str:
+    """İnceleyicinin kaç bulguya karar verdiğini gösteren çubuk (yeşil: hata, gri: hata değil)."""
+    yuzde = round(100 * incelenen / toplam) if toplam else 0
+    h, d = (100 * hata / toplam, 100 * hata_degil / toplam) if toplam else (0, 0)
+    return f"""
+<div class="inceleme">
+  <div class="inceleme-ust">
+    <div><b>İnceleme durumu:</b> {incelenen} / {toplam} bulguya karar verildi (%{yuzde})</div>
+    <div class="inceleme-sayilar">
+      <span><i style="background:#2e7d32"></i>Hata: {hata}</span>
+      <span><i style="background:#8a94a6"></i>Hata değil: {hata_degil}</span>
+      <span><i style="background:#e8eef7;border:1px solid #c9d3e2"></i>İncelenmedi: {toplam - incelenen}</span>
+    </div>
+  </div>
+  <div class="inceleme-cubuk"><div style="width:{h:.2f}%;background:#2e7d32"></div>
+    <div style="width:{d:.2f}%;background:#8a94a6"></div></div>
+</div>"""
 
 
 def acilis_ekrani() -> str:

@@ -17,6 +17,9 @@ bulgular_*.csv
 # Arayuze yuklenen PDF dosyalari
 .yuklenenler/
 
+# Inceleyici kararlari ve bilgileri (kisisel/kurumsal veri; yalnizca o bilgisayarda kalir)
+.incelemeler/
+
 # Cevrimdisi kurulum paketleri (paketleri_hazirla.bat ile olusturulur)
 paketler/
 denetim_raporu_*.html

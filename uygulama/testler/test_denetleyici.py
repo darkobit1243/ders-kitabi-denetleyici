@@ -227,6 +227,65 @@ class OrnekKitaplarCevapAnahtari(unittest.TestCase):
 
 
 @unittest.skipUnless(os.path.exists(ORNEK_PDF), "ornek_kitap.pdf bulunamadı")
+class InceleyiciKararlari(unittest.TestCase):
+    """Bulgu kararları, notlar ve kontrol listesi bu bilgisayarda kaydedilip rapora yazılmalı."""
+
+    def setUp(self):
+        import tempfile
+        import inceleme
+        self.inceleme = inceleme
+        self.gecici = tempfile.TemporaryDirectory()
+        self.eski = (inceleme.KLASOR, inceleme.INCELEYICI_DOSYASI)
+        inceleme.KLASOR = self.gecici.name           # gerçek kayıtlara dokunulmaz
+        inceleme.INCELEYICI_DOSYASI = os.path.join(self.gecici.name, "inceleyici.json")
+        self.h1 = Hata(20, 3, "Yazım", "Türkçe sözlükte bulunamayan kelime (olası yazım hatası).", "cigabayt")
+        self.h2 = Hata(159, 15, "Yazım", "Türkçe sözlükte bulunamayan kelime (olası yazım hatası).", "bulnuz")
+        self.h3 = Hata(40, 2, "Yaş Seviyesi", "Cümle çok uzun: 27 kelime", "...")
+
+    def tearDown(self):
+        self.inceleme.KLASOR, self.inceleme.INCELEYICI_DOSYASI = self.eski
+        self.gecici.cleanup()
+
+    def test_bulgu_kimligi_sabit_ve_ayirt_edici(self):
+        i = self.inceleme
+        self.assertEqual(i.bulgu_kimligi(self.h1), i.bulgu_kimligi(Hata(20, 3, "Yazım", self.h1.aciklama, "cigabayt")))
+        self.assertNotEqual(i.bulgu_kimligi(self.h1), i.bulgu_kimligi(self.h2))
+
+    def test_karar_kaydedilir_ve_geri_okunur(self):
+        i = self.inceleme
+        i.karar_kaydet("kitap1", "kitap.pdf", i.bulgu_kimligi(self.h1), i.HATA, "Doğrusu gigabayt")
+        i.karar_kaydet("kitap1", "kitap.pdf", i.bulgu_kimligi(self.h3), i.HATA_DEGIL)
+        veri = i.yukle("kitap1")                          # program yeniden açılmış gibi dosyadan okunur
+        self.assertEqual(i.karar(veri, self.h1), {**i.karar(veri, self.h1), "karar": i.HATA, "not": "Doğrusu gigabayt"})
+        self.assertEqual(i.karar(veri, self.h2)["karar"], i.INCELENMEDI)
+        oz = i.ozet([self.h1, self.h2, self.h3], veri)
+        self.assertEqual((oz[i.HATA], oz[i.HATA_DEGIL], oz[i.INCELENMEDI], oz["incelenen"]), (1, 1, 1, 2))
+        # Kararı geri almak: notsuz "İncelenmedi" kaydı silinir
+        i.karar_kaydet("kitap1", "kitap.pdf", i.bulgu_kimligi(self.h3), i.INCELENMEDI)
+        self.assertNotIn(i.bulgu_kimligi(self.h3), i.yukle("kitap1")["kararlar"])
+
+    def test_bozuk_dosya_programi_cokertmez(self):
+        os.makedirs(self.inceleme.KLASOR, exist_ok=True)
+        with open(os.path.join(self.inceleme.KLASOR, "bozuk.json"), "w", encoding="utf-8") as f:
+            f.write("{yarım")
+        self.assertEqual(self.inceleme.yukle("bozuk"), {"kararlar": {}, "kontrol_listesi": {}})
+
+    def test_inceleyici_ve_kararlar_rapora_yazilir(self):
+        i = self.inceleme
+        i.karar_kaydet("kitap1", "kitap.pdf", i.bulgu_kimligi(self.h1), i.HATA, "Doğrusu gigabayt")
+        i.kontrol_listesi_kaydet("kitap1", "kitap.pdf", {"4.1": i.UYGUN, "4.2": "", "4.4": i.UYGUN_DEGIL})
+        i.inceleyici_kaydet(" Ayşe Yılmaz ", "Örnek Kurum")
+        veri, kisi = i.yukle("kitap1"), i.inceleyici_yukle()
+        self.assertEqual(veri["kontrol_listesi"], {"4.1": i.UYGUN, "4.4": i.UYGUN_DEGIL})
+        self.assertEqual(kisi, {"ad": "Ayşe Yılmaz", "kurum": "Örnek Kurum"})
+        ist = {"incelenen_paragraf": 10, "atlanan_paragraf": 0, "metinsiz_sayfalar": [], "okunabilirlik": None}
+        metin = html_rapor([self.h1, self.h2], ist, "kitap.pdf", 9, inceleme_verisi=veri, inceleyici=kisi)
+        for parca in ["İnceleme Durumu", "Hata (doğrulandı)", "Not: Doğrusu gigabayt", "Ayşe Yılmaz · Örnek Kurum",
+                      "İnceleyici Onayı", "☒ Uygun &nbsp; ☐ Uygun değil", "☐ Uygun &nbsp; ☒ Uygun değil"]:
+            self.assertIn(parca, metin)
+        self.assertNotIn("http", metin, "rapor dış bağlantı içermemeli")
+
+
 class GereksinimKontrolu(unittest.TestCase):
     """BASLAT.bat'ın açılışta yaptığı paket kontrolü (gereksinim_kontrol.py)."""
 

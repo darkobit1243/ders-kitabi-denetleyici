@@ -12,6 +12,7 @@ from collections import Counter
 from datetime import datetime
 from html import escape
 
+import inceleme
 import kaynaklar
 from kontrol_listesi import KAPSAM_NOTU, KAYNAK, durumlar
 from olcutler import ALT_BASLIK_SIRASI, OLCUT_SIRASI, olcut
@@ -49,6 +50,8 @@ th { background: #e8eef7; }
 .uyari { border: 1px solid #d9a400; background: #fff8e1; padding: 10px 12px; margin: 16px 0; }
 .not { color: #555; font-size: 12px; }
 .alti { color: #666; font-size: 11px; margin-top: 32px; border-top: 1px solid #ccc; padding-top: 8px; }
+.karar-hata { color: #1b5e20; font-weight: bold; } .karar-degil { color: #666; }
+.imza td { height: 34px; }
 @media print { body { margin: 12mm; } h2, h3 { break-after: avoid; } tr { break-inside: avoid; } }
 """
 
@@ -126,7 +129,9 @@ def dayanaklar_bolumu() -> list:
     ]
 
 
-def kontrol_listesi_bolumu(hatalar) -> list:
+def kontrol_listesi_bolumu(hatalar, kararlar: dict = None) -> list:
+    kararlar = kararlar or {}
+    kutu = lambda madde, secenek: "☒" if kararlar.get(madde) == secenek else "☐"
     satirlar = []
     for madde, baslik, icerik, durum, sayi in durumlar(hatalar):
         if baslik:
@@ -134,7 +139,8 @@ def kontrol_listesi_bolumu(hatalar) -> list:
         else:
             durum_metni = escape(durum) + (f" – <b>{sayi} bulgu</b>" if sayi is not None else "")
             satirlar.append(f"<tr><td class='sayi'>{madde}</td><td>{escape(icerik)}</td><td>{durum_metni}</td>"
-                            f"<td>☐ Uygun &nbsp; ☐ Uygun değil</td></tr>")
+                            f"<td>{kutu(madde, inceleme.UYGUN)} Uygun &nbsp; "
+                            f"{kutu(madde, inceleme.UYGUN_DEGIL)} Uygun değil</td></tr>")
     return [
         "<h2>İnceleme Kontrol Listesi</h2>",
         f"<p class='not'>Kaynak: {escape(KAYNAK)}. {escape(KAPSAM_NOTU)} Madde metinleri kısaltılmıştır. "
@@ -145,8 +151,45 @@ def kontrol_listesi_bolumu(hatalar) -> list:
     ]
 
 
-def html_rapor(hatalar, istatistik, kitap_adi: str, sinif: int, tarih: datetime = None) -> str:
+def inceleme_bolumu(hatalar, veri: dict) -> list:
+    """İnceleyicinin kararlarının özeti: kaç bulgu doğrulandı, kaçı hata değil, kaçı incelenmedi."""
+    oz = inceleme.ozet(hatalar, veri)
+    dogrulanan = Counter(olcut(h)[0] for h in hatalar if inceleme.karar(veri, h)["karar"] == inceleme.HATA)
+    satirlar = "".join(f"<tr><td>{ana}</td><td class='sayi'>{dogrulanan.get(ana, 0)}</td></tr>"
+                       for ana in OLCUT_SIRASI if dogrulanan.get(ana))
+    parca = [
+        "<h2>İnceleme Durumu</h2>",
+        "<table><tr><th>İnceleyici kararı</th><th class='sayi'>Bulgu</th></tr>",
+        f"<tr><td>Hata (inceleyici tarafından doğrulandı)</td><td class='sayi'>{oz[inceleme.HATA]}</td></tr>",
+        f"<tr><td>Hata değil (yanlış alarm)</td><td class='sayi'>{oz[inceleme.HATA_DEGIL]}</td></tr>",
+        f"<tr><td>İncelenmedi</td><td class='sayi'>{oz[inceleme.INCELENMEDI]}</td></tr>",
+        f"<tr><th>Toplam</th><th class='sayi'>{oz['toplam']}</th></tr></table>",
+    ]
+    if satirlar:
+        parca.append("<h3>Doğrulanan hataların ölçütlere dağılımı</h3><table><tr><th>İnceleme ölçütü</th>"
+                     f"<th class='sayi'>Hata</th></tr>{satirlar}</table>")
+    if oz[inceleme.INCELENMEDI]:
+        parca.append(f"<p class='not'>{oz[inceleme.INCELENMEDI]} bulgu henüz incelenmemiştir; bu bulgular olası "
+                     "hata olarak kabul edilmelidir.</p>")
+    return parca
+
+
+def imza_bolumu(inceleyici: dict) -> list:
+    ad = escape(inceleyici.get("ad") or "") or "&nbsp;"
+    kurum = escape(inceleyici.get("kurum") or "") or "&nbsp;"
+    return ["<h2>İnceleyici Onayı</h2>",
+            "<table class='bilgi imza'>",
+            f"<tr><td>Adı soyadı</td><td>{ad}</td></tr>",
+            f"<tr><td>Kurumu / birimi</td><td>{kurum}</td></tr>",
+            "<tr><td>Tarih</td><td>&nbsp;</td></tr><tr><td>İmza</td><td>&nbsp;</td></tr></table>"]
+
+
+def html_rapor(hatalar, istatistik, kitap_adi: str, sinif: int, tarih: datetime = None,
+               inceleme_verisi: dict = None, inceleyici: dict = None) -> str:
+    """inceleme_verisi: inceleme.yukle() sonucu (kararlar ve kontrol listesi); inceleyici: {"ad", "kurum"}."""
     tarih = tarih or datetime.now()
+    inceleyici = inceleyici or {}
+    veri = inceleme_verisi or {"kararlar": {}, "kontrol_listesi": {}}
     e = escape
     ana_sayilar = Counter(olcut(h)[0] for h in hatalar)
     alt_sayilar = Counter(olcut(h) for h in hatalar)
@@ -168,7 +211,11 @@ def html_rapor(hatalar, istatistik, kitap_adi: str, sinif: int, tarih: datetime 
     if istatistik["metinsiz_sayfalar"]:
         sayfalar = ", ".join(str(s) for s in istatistik["metinsiz_sayfalar"])
         parcalar.append(f"<tr><td>Metin okunamayan sayfalar</td><td>{sayfalar}</td></tr>")
-    parcalar.append(f"<tr><td>Program</td><td>{e(UYGULAMA_ADI)} {SURUM}</td></tr></table>")
+    parcalar.append(f"<tr><td>Program</td><td>{e(UYGULAMA_ADI)} {SURUM}</td></tr>")
+    if inceleyici.get("ad") or inceleyici.get("kurum"):
+        parcalar.append(f"<tr><td>İnceleyici</td><td>{e(inceleyici.get('ad', ''))}"
+                        + (f" · {e(inceleyici['kurum'])}" if inceleyici.get("kurum") else "") + "</td></tr>")
+    parcalar.append("</table>")
 
     parcalar.append(
         "<div class='uyari'><b>Önemli:</b> Bu rapor bir <b>ön inceleme</b> raporudur. Bulgular otomatik olarak "
@@ -188,6 +235,7 @@ def html_rapor(hatalar, istatistik, kitap_adi: str, sinif: int, tarih: datetime 
             if alt_sayilar.get((ana, alt)):
                 parcalar.append(f"<tr><td>{ana}</td><td>{alt}</td><td class='sayi'>{alt_sayilar[(ana, alt)]}</td></tr>")
     parcalar.append(f"<tr><th colspan='2'>Toplam</th><th class='sayi'>{len(hatalar)}</th></tr></table>")
+    parcalar += inceleme_bolumu(hatalar, veri)
 
     # Bulgular: ölçüt başlıkları altında
     for ana in OLCUT_SIRASI:
@@ -201,13 +249,21 @@ def html_rapor(hatalar, istatistik, kitap_adi: str, sinif: int, tarih: datetime 
             if not bulgular:
                 continue
             parcalar.append(f"<h3>{alt} ({len(bulgular)})</h3><table><tr><th class='sayi'>Sayfa</th>"
-                            "<th class='sayi'>Paragraf</th><th>Açıklama</th><th>Alıntı</th><th>Öneri</th></tr>")
+                            "<th class='sayi'>Paragraf</th><th>Açıklama</th><th>Alıntı</th><th>Öneri</th>"
+                            "<th>İnceleyici kararı</th></tr>")
             for h in bulgular:
+                k = inceleme.karar(veri, h)
+                sinif_ = {inceleme.HATA: "karar-hata", inceleme.HATA_DEGIL: "karar-degil"}.get(k["karar"], "")
+                karar_metni = f"<span class='{sinif_}'>{e(inceleme.KARAR_ADLARI[k['karar']])}</span>"
+                if k.get("not"):
+                    karar_metni += f"<br><span class='not'>Not: {e(k['not'])}</span>"
                 parcalar.append(f"<tr><td class='sayi'>{h.sayfa}</td><td class='sayi'>{h.paragraf_no}</td>"
-                                f"<td>{e(h.aciklama)}</td><td>{e(h.alinti)}</td><td>{e(h.oneri)}</td></tr>")
+                                f"<td>{e(h.aciklama)}</td><td>{e(h.alinti)}</td><td>{e(h.oneri)}</td>"
+                                f"<td>{karar_metni}</td></tr>")
             parcalar.append("</table>")
 
-    parcalar += kontrol_listesi_bolumu(hatalar)
+    parcalar += kontrol_listesi_bolumu(hatalar, veri.get("kontrol_listesi"))
+    parcalar += imza_bolumu(inceleyici)
     parcalar += dogruluk_bolumu()
     parcalar += dayanaklar_bolumu()
 

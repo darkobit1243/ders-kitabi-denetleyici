@@ -116,8 +116,14 @@ açılır. Sayfa internetten hiçbir şey yüklemez; bağlantılar yalnızca tı
 3. Bulgular tabloda listelenir; kritere göre süzülebilir ve aranabilir. Tablodan bir satır
    seçildiğinde kitabın ilgili sayfası açılır: paragraf renkli bir kutuyla, yazım hatası olan
    kelime sarıyla işaretlenir.
-4. **Denetim raporu** (yazdırılabilir HTML, tarayıcıda Ctrl+P ile PDF olarak kaydedilebilir) ve
-   **bulgu tablosu** (Excel ile açılan CSV) indirilebilir.
+4. **İnceleme:** seçilen bulgu için **Hata (doğrulandı)** / **Hata değil** / **İncelenmedi** kararı
+   verilip not eklenebilir; kontrol listesindeki maddeler **Uygun / Uygun değil** olarak işaretlenebilir.
+   İnceleyicinin adı ve kurumu kenar çubuğundaki **İnceleyici bilgileri** bölümüne yazılır. Kararlar her
+   kitap için `uygulama\.incelemeler` klasöründe saklanır; program kapatılıp açıldığında kaybolmaz ve
+   hiçbir yere gönderilmez. Bulgular karara göre süzülebilir; üstteki çubuk kaç bulgunun incelendiğini gösterir.
+5. **Denetim raporu** (yazdırılabilir HTML, tarayıcıda Ctrl+P ile PDF olarak kaydedilebilir) ve
+   **bulgu tablosu** (Excel ile açılan CSV) indirilebilir. Rapor; inceleyici bilgilerini, inceleme
+   durumunu, her bulgunun kararını ve notunu, kontrol listesi işaretlerini ve imza bölümünü içerir.
 
 ### Komut satırı (`uygulama` klasöründe)
 ```
