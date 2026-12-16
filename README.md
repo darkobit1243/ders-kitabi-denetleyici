@@ -121,8 +121,9 @@ açılır. Sayfa internetten hiçbir şey yüklemez; bağlantılar yalnızca tı
    İnceleyicinin adı ve kurumu kenar çubuğundaki **İnceleyici bilgileri** bölümüne yazılır. Kararlar her
    kitap için `uygulama\.incelemeler` klasöründe saklanır; program kapatılıp açıldığında kaybolmaz ve
    hiçbir yere gönderilmez. Bulgular karara göre süzülebilir; üstteki çubuk kaç bulgunun incelendiğini gösterir.
-5. **Denetim raporu** (yazdırılabilir HTML, tarayıcıda Ctrl+P ile PDF olarak kaydedilebilir) ve
-   **bulgu tablosu** (Excel ile açılan CSV) indirilebilir. Rapor; inceleyici bilgilerini, inceleme
+5. **PDF rapor** (A4, sayfa numaralı ön inceleme raporu), aynı raporun **HTML** hâli ve **bulgu tablosu**
+   (Excel ile açılan CSV) indirilebilir. PDF, programın içinde üretilir; tarayıcıya, Word'e veya internete
+   gerek yoktur (Windows'un Arial yazı tipi kullanılır). Rapor; inceleyici bilgilerini, inceleme
    durumunu, her bulgunun kararını ve notunu, kontrol listesi işaretlerini ve imza bölümünü içerir.
 
 ### Komut satırı (`uygulama` klasöründe)
@@ -158,7 +159,9 @@ ve ön inceleme raporunu kapsar.
 | `okunabilirlik.py` | Ateşman, Çetinkaya-Uzun ve Bezirci-Yılmaz formülleri |
 | `olcutler.py` | Bulguların TTKB inceleme ölçütü başlıklarıyla eşleştirilmesi |
 | `degerlendirme.py`, `degerlendirme_sonucu.json` | Doğruluk ölçümü ve sonucu |
-| `rapor.py` | Yazdırılabilir ön inceleme raporu |
+| `rapor.py` | Yazdırılabilir ön inceleme raporu (HTML) |
+| `rapor_pdf.py` | Ön inceleme raporunun PDF hâli (PyMuPDF Story, Arial) |
+| `inceleme.py` | İnceleyici kararları, notlar, kontrol listesi kayıtları |
 | `main.py` | Komut satırı kullanımı |
 | `ek_sozluk.txt` | Sözlükte eksik olan doğru kelimeler (her satıra bir kelime eklenebilir) |
 | `turkce.py`, `hata.py`, `surum.py` | Ortak yardımcılar ve uygulama bilgileri |

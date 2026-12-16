@@ -33,6 +33,7 @@ from kontrol_listesi import KAPSAM_NOTU, KAYNAK, durumlar             # noqa: E4
 from olcutler import olcut_etiketi                                    # noqa: E402
 from pdf_okuyucu import TESSDATA                                      # noqa: E402
 from rapor import DEGERLENDIRME_DOSYASI, KRITER_ACIKLAMALARI, html_rapor  # noqa: E402
+from rapor_pdf import pdf_rapor                                       # noqa: E402
 from yas_seviyesi import sinif_adi                                    # noqa: E402
 
 _acilis.empty()
@@ -347,11 +348,21 @@ if o and o["olculen_paragraf"]:
 
 st.write("")
 ad = os.path.splitext(pdf_adi)[0]
-i1, i2, _ = st.columns([1, 1, 2])
-i1.download_button("📄 Denetim raporu", html_rapor(hatalar, ist, pdf_adi, sinif, tarih, inceleme_verisi,
-                                                   inceleyici).encode("utf-8"),
+
+
+def _rapor_verisi():
+    """Rapor indirilirken kararlar dosyadan yeniden okunur; böylece son verilen karar da rapora girer."""
+    return (hatalar, ist, pdf_adi, sinif, tarih, inceleme.yukle(kitap_anahtari), dict(inceleyici))
+
+
+i0, i1, i2, _ = st.columns([1, 1, 1, 1])
+# Raporlar yalnızca düğmeye basıldığında üretilir (sayfadaki her tıklamada değil)
+i0.download_button("📕 PDF rapor", lambda: pdf_rapor(*_rapor_verisi()),
+                   file_name=f"denetim_raporu_{ad}.pdf", mime="application/pdf", width="stretch", type="primary",
+                   help="İnceleyici kararları, kontrol listesi ve imza bölümüyle A4 PDF ön inceleme raporu.")
+i1.download_button("📄 HTML rapor", lambda: html_rapor(*_rapor_verisi()).encode("utf-8"),
                    file_name=f"denetim_raporu_{ad}.html", mime="text/html", width="stretch",
-                   help="Yazdırılabilir rapor; tarayıcıda açıp Ctrl+P ile PDF olarak kaydedebilirsiniz.")
+                   help="Aynı rapor, tarayıcıda açılan HTML dosyası olarak.")
 i2.download_button("📊 Excel tablosu",
                    tabloya_cevir(hatalar, inceleme_verisi).to_csv(index=False, sep=";").encode("utf-8-sig"),
                    file_name=f"bulgular_{ad}.csv", mime="text/csv", width="stretch", disabled=not hatalar,

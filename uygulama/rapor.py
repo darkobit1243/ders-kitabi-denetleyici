@@ -55,6 +55,42 @@ th { background: #e8eef7; }
 @media print { body { margin: 12mm; } h2, h3 { break-after: avoid; } tr { break-inside: avoid; } }
 """
 
+# PDF için sade stil. PyMuPDF'in HTML motoru tarayıcı kadar CSS desteklemez: başlık hücrelerindeki arka plan
+# rengi satır aralarında gri şeritler çiziyordu, yüzde ile verilen sütun genişlikleri de uygulanmıyordu.
+PDF_STIL = """
+body { font-family: govde; font-size: 9pt; color: #1a1a1a; }
+h1 { font-size: 16pt; color: #12315f; margin: 0 0 2pt 0; }
+h2 { font-size: 12pt; color: #12315f; margin: 14pt 0 5pt 0; padding-bottom: 2pt; border-bottom: 1.5pt solid #12315f; }
+h3 { font-size: 10pt; color: #1d4a8a; margin: 9pt 0 4pt 0; }
+p { margin: 0 0 5pt 0; }
+.ust { font-size: 7.5pt; color: #555; letter-spacing: 0.5pt; }
+.alt { color: #555; margin-bottom: 8pt; }
+table { border-collapse: collapse; width: 100%; margin-bottom: 5pt; }
+th, td { border: 0.5pt solid #b0b0b0; padding: 2pt 3pt; text-align: left; vertical-align: top; }
+th { font-weight: bold; color: #12315f; }
+.bilgi td { padding: 2.5pt 4pt; }
+.sayi { text-align: right; }
+.uyari { border: 0.75pt solid #d9a400; padding: 6pt; margin: 8pt 0; }
+.not { color: #555; font-size: 8pt; }
+ul { margin: 0 0 4pt 0; }
+.alti { color: #666; font-size: 7.5pt; margin-top: 14pt; padding-top: 4pt; }
+.karar-hata { color: #1b5e20; font-weight: bold; } .karar-degil { color: #666; }
+.imza td { padding: 9pt 4pt; }
+"""
+
+# Bulgu tablolarının sütun genişlikleri: tarayıcıda otomatik, PDF'te nokta (pt) cinsinden sabit
+BULGU_BASLIKLARI = ["Sayfa", "Paragraf", "Açıklama", "Alıntı", "Öneri", "İnceleyici kararı"]
+PDF_SUTUN_GENISLIKLERI = [30, 30, 175, 95, 60, 90]      # toplam 480 pt; A4'te kenar boşlukları sonrası ~515 pt
+
+
+def _bulgu_basligi(pdf: bool) -> str:
+    hucreler = []
+    for i, (ad, genislik) in enumerate(zip(BULGU_BASLIKLARI, PDF_SUTUN_GENISLIKLERI)):
+        sinif = " class='sayi'" if i < 2 else ""
+        stil = f" style='width:{genislik}pt'" if pdf else ""
+        hucreler.append(f"<th{sinif}{stil}>{'Prg.' if pdf and ad == 'Paragraf' else ad}</th>")
+    return "<tr>" + "".join(hucreler) + "</tr>"
+
 
 def _sayi(x, basamak=1) -> str:
     return f"{x:.{basamak}f}".replace(".", ",")
@@ -129,24 +165,31 @@ def dayanaklar_bolumu() -> list:
     ]
 
 
-def kontrol_listesi_bolumu(hatalar, kararlar: dict = None) -> list:
+def kontrol_listesi_bolumu(hatalar, kararlar: dict = None, pdf: bool = False) -> list:
     kararlar = kararlar or {}
-    kutu = lambda madde, secenek: "☒" if kararlar.get(madde) == secenek else "☐"
+    # PDF yazı tipinde (Arial) ☐/☒ işaretleri bulunmadığı için PDF'te [X] / [ ] kullanılır
+    if pdf:
+        kutu = lambda madde, secenek: "[X]" if kararlar.get(madde) == secenek else "[ &nbsp;]"
+    else:
+        kutu = lambda madde, secenek: "☒" if kararlar.get(madde) == secenek else "☐"
     satirlar = []
     for madde, baslik, icerik, durum, sayi in durumlar(hatalar):
         if baslik:
             satirlar.append(f"<tr><th colspan='4'>{madde}. {escape(baslik)}</th></tr>")
         else:
             durum_metni = escape(durum) + (f" – <b>{sayi} bulgu</b>" if sayi is not None else "")
+            ayrac = "<br>" if pdf else " &nbsp; "      # PDF'te dar sütunda alt alta
             satirlar.append(f"<tr><td class='sayi'>{madde}</td><td>{escape(icerik)}</td><td>{durum_metni}</td>"
-                            f"<td>{kutu(madde, inceleme.UYGUN)} Uygun &nbsp; "
+                            f"<td>{kutu(madde, inceleme.UYGUN)} Uygun{ayrac}"
                             f"{kutu(madde, inceleme.UYGUN_DEGIL)} Uygun değil</td></tr>")
     return [
         "<h2>İnceleme Kontrol Listesi</h2>",
         f"<p class='not'>Kaynak: {escape(KAYNAK)}. {escape(KAPSAM_NOTU)} Madde metinleri kısaltılmıştır. "
         "Programın otomatik olarak taradığı maddelerde bulgu sayısı verilmiştir; diğer maddeler bağlam ve uzman "
         "yorumu gerektirdiğinden inceleyici tarafından değerlendirilmelidir.</p>",
-        "<table><tr><th class='sayi'>Madde</th><th>Kriter</th><th>Program</th><th>İnceleyici</th></tr>"
+        ("<table><tr><th class='sayi' style='width:30pt'>Madde</th><th style='width:210pt'>Kriter</th>"
+         "<th style='width:160pt'>Program</th><th style='width:80pt'>İnceleyici</th></tr>" if pdf else
+         "<table><tr><th class='sayi'>Madde</th><th>Kriter</th><th>Program</th><th>İnceleyici</th></tr>")
         + "".join(satirlar) + "</table>",
     ]
 
@@ -185,8 +228,9 @@ def imza_bolumu(inceleyici: dict) -> list:
 
 
 def html_rapor(hatalar, istatistik, kitap_adi: str, sinif: int, tarih: datetime = None,
-               inceleme_verisi: dict = None, inceleyici: dict = None) -> str:
-    """inceleme_verisi: inceleme.yukle() sonucu (kararlar ve kontrol listesi); inceleyici: {"ad", "kurum"}."""
+               inceleme_verisi: dict = None, inceleyici: dict = None, pdf: bool = False) -> str:
+    """inceleme_verisi: inceleme.yukle() sonucu (kararlar ve kontrol listesi); inceleyici: {"ad", "kurum"}.
+    pdf=True: PDF'e çevrilecek sürüm (rapor_pdf.py); sade stil ve sabit sütun genişlikleri kullanılır."""
     tarih = tarih or datetime.now()
     inceleyici = inceleyici or {}
     veri = inceleme_verisi or {"kararlar": {}, "kontrol_listesi": {}}
@@ -196,7 +240,7 @@ def html_rapor(hatalar, istatistik, kitap_adi: str, sinif: int, tarih: datetime 
 
     parcalar = [
         "<!DOCTYPE html><html lang='tr'><head><meta charset='utf-8'>",
-        f"<title>Ön İnceleme Raporu – {e(kitap_adi)}</title><style>{STIL}</style></head><body>",
+        f"<title>Ön İnceleme Raporu – {e(kitap_adi)}</title><style>{PDF_STIL if pdf else STIL}</style></head><body>",
         "<div class='ust'>MİLLÎ EĞİTİM BAKANLIĞINA SUNULMAK ÜZERE HAZIRLANMIŞ ÖĞRENCİ PROJESİ</div>",
         f"<h1>Ders Kitabı Ön İnceleme Raporu</h1><p class='alt'>{e(UZUN_AD)}</p>",
         "<table class='bilgi'>",
@@ -248,9 +292,7 @@ def html_rapor(hatalar, istatistik, kitap_adi: str, sinif: int, tarih: datetime 
             bulgular = [h for h in hatalar if olcut(h) == (ana, alt)]
             if not bulgular:
                 continue
-            parcalar.append(f"<h3>{alt} ({len(bulgular)})</h3><table><tr><th class='sayi'>Sayfa</th>"
-                            "<th class='sayi'>Paragraf</th><th>Açıklama</th><th>Alıntı</th><th>Öneri</th>"
-                            "<th>İnceleyici kararı</th></tr>")
+            parcalar.append(f"<h3>{alt} ({len(bulgular)})</h3><table>{_bulgu_basligi(pdf)}")
             for h in bulgular:
                 k = inceleme.karar(veri, h)
                 sinif_ = {inceleme.HATA: "karar-hata", inceleme.HATA_DEGIL: "karar-degil"}.get(k["karar"], "")
@@ -262,7 +304,7 @@ def html_rapor(hatalar, istatistik, kitap_adi: str, sinif: int, tarih: datetime 
                                 f"<td>{karar_metni}</td></tr>")
             parcalar.append("</table>")
 
-    parcalar += kontrol_listesi_bolumu(hatalar, veri.get("kontrol_listesi"))
+    parcalar += kontrol_listesi_bolumu(hatalar, veri.get("kontrol_listesi"), pdf)
     parcalar += imza_bolumu(inceleyici)
     parcalar += dogruluk_bolumu()
     parcalar += dayanaklar_bolumu()

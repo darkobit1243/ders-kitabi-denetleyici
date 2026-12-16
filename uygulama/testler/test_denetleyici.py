@@ -333,6 +333,28 @@ class UctanUca(unittest.TestCase):
             self.assertIn(bolum, metin)
         self.assertNotIn("http", metin, "rapor dış bağlantı içermemeli")
 
+    def test_pdf_rapor(self):
+        """PDF rapor üretilmeli; PDF'ten kopyalanan metin doğru olmalı (Türkçe "i" ve ayraçlar bozulmamalı)."""
+        import pymupdf
+        from rapor_pdf import pdf_rapor
+        hatalar, ist = kitabi_denetle(ORNEK_PDF, sinif=4)
+        pdf = pdf_rapor(hatalar, ist, "ornek_kitap.pdf", 4, inceleyici={"ad": "Ayşe Yılmaz", "kurum": "Örnek Kurum"})
+        self.assertTrue(pdf.startswith(b"%PDF"))
+        belge = pymupdf.open("pdf", pdf)
+        metin = "".join(s.get_text() for s in belge).replace("\xa0", " ")
+        for parca in ["Ders Kitabı Ön İnceleme Raporu", "İnceleme Durumu", "İnceleme Kontrol Listesi",
+                      "İnceleyici Onayı", "Ayşe Yılmaz – Örnek Kurum", "Herkez", f"Sayfa 1 / {belge.page_count}"]:
+            self.assertIn(parca, metin)
+        self.assertNotIn("ඈ", metin, "lang='tr' yüzünden 'i' harfleri bozuk kopyalanıyordu")
+        self.assertNotIn("ꞏ", metin, "orta nokta bozuk kopyalanıyordu")
+
+    def test_pdf_yazi_tipinde_olmayan_karakter(self):
+        from rapor_pdf import YAZI_TIPI_KLASORU, yazi_tipinde_olmayanlari_degistir
+        if not os.path.exists(os.path.join(YAZI_TIPI_KLASORU, "arial.ttf")):
+            self.skipTest("Arial yazı tipi yok")
+        # Kitap PDF'lerinden gelen "özel kullanım" karakteri (U+F0F5) değiştirilir, Türkçe harfler kalır
+        self.assertEqual(yazi_tipinde_olmayanlari_degistir("taş\uf0f5m ığüşöç İĞÜŞÖÇ"), "taş?m ığüşöç İĞÜŞÖÇ")
+
     def test_ilerleme_bildirimi(self):
         """Yükleme ekranı için: adımlar sırayla gelmeli, oran hiç geri gitmemeli ve %100'de bitmeli."""
         bildirimler = []
