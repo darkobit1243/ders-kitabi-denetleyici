@@ -112,7 +112,9 @@ açılır. Sayfa internetten hiçbir şey yüklemez; bağlantılar yalnızca tı
    Tarayıcıda `http://localhost:8501` adresi açılır. Açılan siyah pencere program çalıştığı sürece
    kapatılmamalıdır; programı kapatmak için bu pencereyi kapatın.
 2. Soldan PDF dosyasını yükleyin veya örnek kitaplardan birini seçin, sınıf düzeyini belirleyin
-   ve **Denetle** butonuna basın.
+   ve **Denetle** butonuna basın. İstiklal Marşı ve Gençliğe Hitabe sayfaları metinlerinden otomatik tanınır
+   ve denetlenmez; kapak, künye gibi ilk sayfaları da atlamak için **Gelişmiş ayarlar → Baştan atlanacak sayfa**
+   kullanılabilir (komut satırında `--atla N`).
 3. Bulgular tabloda listelenir; kritere göre süzülebilir ve aranabilir. Tablodan bir satır
    seçildiğinde kitabın ilgili sayfası açılır: paragraf renkli bir kutuyla, yazım hatası olan
    kelime sarıyla işaretlenir.

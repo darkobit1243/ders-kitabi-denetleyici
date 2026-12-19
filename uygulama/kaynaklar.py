@@ -69,6 +69,10 @@ ARACLAR = [
 ]
 
 PROJE_KURALLARI = [
+    "İstiklal Marşı ve Gençliğe Hitabe sayfaları denetlenmez: bu metinler kitapta değiştirilmeden yer alır; "
+    "eski kelimeleri ve uzun cümleleri sahte bulgu oluşturuyordu. Sayfalar metnin kendine özgü ifadeleriyle "
+    "(\"Korkma, sönmez bu şafaklarda\"; \"Ey Türk gençliği\" ve \"birinci vazifen\") tanınır. Kullanıcı ayrıca "
+    "kitabın başından istediği sayıda sayfayı denetim dışı bırakabilir.",
     "Yaş seviyesi eşikleri: Ateşman puanı İlkokul en az 70, Ortaokul en az 50, Lise en az 30; en uzun cümle "
     "İlkokul 12, Ortaokul 18, Lise 25 kelime. Ateşman'ın düzey tablosu esas alınarak bu projede belirlenmiştir.",
     "Bezirci-Yılmaz değeri, kitabın kademesinin (İlköğretim 1-8, Lise 9-12) üst sınırını aşan paragraflar "

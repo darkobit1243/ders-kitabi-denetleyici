@@ -92,6 +92,18 @@ def _bulgu_basligi(pdf: bool) -> str:
     return "<tr>" + "".join(hucreler) + "</tr>"
 
 
+def atlanan_sayfalar_metni(istatistik) -> str:
+    """Denetlenmeyen sayfaları açıklar: "3 (İstiklal Marşı), 4 (Gençliğe Hitabe); 1–10 (kullanıcı ayarı)"."""
+    parcalar = []
+    resmi = istatistik.get("resmi_metin_sayfalari") or {}
+    if resmi:
+        parcalar.append(", ".join(f"{s} ({ad})" for s, ad in sorted(resmi.items(), key=lambda x: int(x[0]))))
+    bas = istatistik.get("atlanan_bas_sayfa") or 0
+    if bas:
+        parcalar.append(f"{'1' if bas == 1 else f'1–{bas}'} (kullanıcı ayarı: baştan {bas} sayfa)")
+    return "; ".join(parcalar)
+
+
 def _sayi(x, basamak=1) -> str:
     return f"{x:.{basamak}f}".replace(".", ",")
 
@@ -255,6 +267,8 @@ def html_rapor(hatalar, istatistik, kitap_adi: str, sinif: int, tarih: datetime 
     if istatistik["metinsiz_sayfalar"]:
         sayfalar = ", ".join(str(s) for s in istatistik["metinsiz_sayfalar"])
         parcalar.append(f"<tr><td>Metin okunamayan sayfalar</td><td>{sayfalar}</td></tr>")
+    if atlanan_sayfalar_metni(istatistik):
+        parcalar.append(f"<tr><td>Denetlenmeyen sayfalar</td><td>{e(atlanan_sayfalar_metni(istatistik))}</td></tr>")
     parcalar.append(f"<tr><td>Program</td><td>{e(UYGULAMA_ADI)} {SURUM}</td></tr>")
     if inceleyici.get("ad") or inceleyici.get("kurum"):
         parcalar.append(f"<tr><td>İnceleyici</td><td>{e(inceleyici.get('ad', ''))}"

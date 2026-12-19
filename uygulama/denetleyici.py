@@ -1,5 +1,8 @@
 """Bütün adımları birleştirir: PDF'i oku -> denetlenecek paragrafları seç -> kriterleri uygula."""
 
+import re
+from collections import defaultdict
+
 import icerik_guvenligi
 import okunabilirlik
 import tutarlilik
@@ -7,6 +10,32 @@ import yas_seviyesi
 import yazim_denetimi
 from metin_filtresi import incelenebilir_mi
 from pdf_okuyucu import paragraflari_cikar
+from turkce import kucuk_harf
+
+# Ders kitaplarının başında bulunan ve değiştirilmeden yer alması gereken resmî metinler denetlenmez: eski
+# kelimeleri ("vecd", "hürriyyet") sözlükte bulunamıyor, uzun cümleleri yaş seviyesi bulgusu oluyordu.
+# Sayfa, metnin kendine özgü ifadeleriyle tanınır (yalnızca adına bakılmaz; bir Türkçe kitabının ders
+# sayfasında "İstiklal Marşı" adı geçebilir). Bir sayfa, listedeki ifadelerin hepsini içeriyorsa atlanır.
+RESMI_METINLER = {
+    "İstiklal Marşı": ["korkma sönmez bu şafaklarda"],
+    "Gençliğe Hitabe": ["ey türk gençliği", "birinci vazifen"],
+}
+
+
+def resmi_metin_sayfalari(paragraflar) -> dict:
+    """{sayfa numarası: metnin adı} döndürür (ör. {3: "İstiklal Marşı", 4: "Gençliğe Hitabe"})."""
+    sayfa_metni = defaultdict(str)
+    for p in paragraflar:
+        sayfa_metni[p.sayfa] += " " + p.metin
+    sonuc = {}
+    for sayfa, metin in sayfa_metni.items():
+        sade = re.sub(r"\s+", " ", re.sub(r"[^\w\s]", " ", kucuk_harf(metin)))   # noktalama ve boşluk farkı önemsiz
+        for ad, ifadeler in RESMI_METINLER.items():
+            if all(i in sade for i in ifadeler):
+                sonuc[sayfa] = ad
+                break
+    return sonuc
+
 
 # Arayüzdeki yükleme ekranında gösterilen adımlar (sırası kitabi_denetle ile aynıdır)
 ADIMLAR = [
@@ -27,12 +56,18 @@ def _bildir(ilerleme, adim: int, adim_orani: float, ayrinti: str = ""):
         ilerleme(adim, min(1.0, toplam), ayrinti)
 
 
-def kitabi_denetle(pdf_yolu: str, sinif: int, ilerleme=None):
+def kitabi_denetle(pdf_yolu: str, sinif: int, ilerleme=None, atlanacak_sayfa: int = 0):
+    """atlanacak_sayfa: kitabın başından denetlenmeyecek sayfa sayısı (kapak, künye, içindekiler için; 0 = hiçbiri).
+    İstiklal Marşı ve Gençliğe Hitabe sayfaları bu ayardan bağımsız olarak her zaman atlanır."""
     def sayfa_okundu(sayfa_no, toplam, ocr):
         _bildir(ilerleme, 0, sayfa_no / toplam, f"Sayfa {sayfa_no} / {toplam}" + (" (OCR)" if ocr else ""))
 
     _bildir(ilerleme, 0, 0)
     paragraflar, metinsiz_sayfalar = paragraflari_cikar(pdf_yolu, ilerleme=sayfa_okundu)
+    resmi_metinler = resmi_metin_sayfalari(paragraflar)
+    atlanan_sayfalar = set(resmi_metinler) | set(range(1, atlanacak_sayfa + 1))
+    paragraflar = [p for p in paragraflar if p.sayfa not in atlanan_sayfalar]
+    metinsiz_sayfalar = [s for s in metinsiz_sayfalar if s not in atlanan_sayfalar]
     incelenecekler = [p for p in paragraflar if incelenebilir_mi(p.metin)]
 
     hatalar = []
@@ -65,6 +100,8 @@ def kitabi_denetle(pdf_yolu: str, sinif: int, ilerleme=None):
         "incelenen_paragraf": len(incelenecekler),
         "atlanan_paragraf": len(paragraflar) - len(incelenecekler),
         "metinsiz_sayfalar": metinsiz_sayfalar,
+        "resmi_metin_sayfalari": resmi_metinler,          # {sayfa: ad}; denetlenmedi
+        "atlanan_bas_sayfa": atlanacak_sayfa,             # kullanıcının atladığı ilk sayfalar
         # Kitabın bütünü için üç Türkçe okunabilirlik formülü
         "okunabilirlik": okunabilirlik.kitap_ozeti(incelenecekler, sinif),
     }

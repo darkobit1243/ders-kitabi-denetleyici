@@ -32,7 +32,7 @@ from denetleyici import ADIMLAR, kitabi_denetle                       # noqa: E4
 from kontrol_listesi import KAPSAM_NOTU, KAYNAK, durumlar             # noqa: E402
 from olcutler import olcut_etiketi                                    # noqa: E402
 from pdf_okuyucu import TESSDATA                                      # noqa: E402
-from rapor import DEGERLENDIRME_DOSYASI, KRITER_ACIKLAMALARI, html_rapor  # noqa: E402
+from rapor import DEGERLENDIRME_DOSYASI, KRITER_ACIKLAMALARI, atlanan_sayfalar_metni, html_rapor  # noqa: E402
 from rapor_pdf import pdf_rapor                                       # noqa: E402
 from yas_seviyesi import sinif_adi                                    # noqa: E402
 
@@ -55,21 +55,21 @@ def sonuc_onbellegi() -> dict:
     return {}
 
 
-def denetle(pdf_baytlari: bytes, dosya_adi: str, sinif: int, ilerleme=None):
+def denetle(pdf_baytlari: bytes, dosya_adi: str, sinif: int, ilerleme=None, atla: int = 0):
     """Aynı PDF ve sınıf için denetimi bir kez yapar; ikinci denetimde sonuç önbellekten gelir.
 
     Streamlit'in st.cache_data önbelleği kullanılmaz: o önbellek, fonksiyonun içinden ekrana yazılmasına
     (ilerleme ekranı) izin vermiyor ve "Dosya denetlenemedi" hatası veriyordu.
     """
     onbellek = sonuc_onbellegi()
-    anahtar = (hashlib.md5(pdf_baytlari).hexdigest(), sinif)
+    anahtar = (hashlib.md5(pdf_baytlari).hexdigest(), sinif, atla)
     if anahtar in onbellek:
         return onbellek[anahtar]
     os.makedirs(YUKLEME_KLASORU, exist_ok=True)
     yol = os.path.join(YUKLEME_KLASORU, os.path.basename(dosya_adi))
     with open(yol, "wb") as f:
         f.write(pdf_baytlari)
-    hatalar, ist = kitabi_denetle(yol, sinif, ilerleme=ilerleme)
+    hatalar, ist = kitabi_denetle(yol, sinif, ilerleme=ilerleme, atlanacak_sayfa=atla)
     with pymupdf.open(yol) as belge:
         ist["sayfa_sayisi"] = len(belge)
     if len(onbellek) >= ONBELLEK_BOYUTU:
@@ -244,6 +244,13 @@ with st.sidebar:
     st.markdown(stil.kenar_adim(2, "Sınıf düzeyini belirleyin"), unsafe_allow_html=True)
     sinif = st.selectbox("Sınıf düzeyi", list(range(1, 13)), index=8, label_visibility="collapsed",
                          format_func=lambda s: sinif_adi(s, kademe_ile=True))
+    with st.expander("⚙️ Gelişmiş ayarlar"):
+        atla = st.number_input(
+            "Baştan atlanacak sayfa", min_value=0, max_value=100, value=0, step=1,
+            help="Kapak, künye, içindekiler gibi ilk sayfaları denetlemek istemiyorsanız sayısını yazın. "
+                 "Dikkat: içerik bazı kitaplarda erken başlar; atlanan sayfalardaki hatalar bulunmaz.")
+        st.caption("İstiklal Marşı ve Gençliğe Hitabe sayfaları bu ayardan bağımsız olarak her zaman "
+                   "otomatik tanınır ve denetlenmez.")
 
     st.markdown(stil.kenar_adim(3, "Denetimi başlatın"), unsafe_allow_html=True)
     baslat = st.button("Denetle", type="primary", width="stretch", disabled=pdf_baytlari is None)
@@ -268,7 +275,7 @@ with st.sidebar:
 # ---------------- Ana bölüm ----------------
 st.markdown(stil.ust_bant(), unsafe_allow_html=True)
 
-anahtar = (hashlib.md5(pdf_baytlari).hexdigest(), sinif) if pdf_baytlari else None
+anahtar = (hashlib.md5(pdf_baytlari).hexdigest(), sinif, atla) if pdf_baytlari else None
 
 if baslat:
     ekran = st.empty()     # yükleme ekranı; denetim bitince silinir
@@ -284,7 +291,7 @@ if baslat:
 
     ilerleme_goster(0, 0, "Hazırlanıyor")
     try:
-        st.session_state["sonuc"] = denetle(pdf_baytlari, pdf_adi, sinif, ilerleme=ilerleme_goster)
+        st.session_state["sonuc"] = denetle(pdf_baytlari, pdf_adi, sinif, ilerleme=ilerleme_goster, atla=atla)
         st.session_state["anahtar"] = anahtar
         st.session_state["tarih"] = datetime.now()
         ekran.empty()
@@ -315,6 +322,9 @@ st.markdown(f'<div class="kitap-bilgi">📘 <b>{pdf_adi}</b> &nbsp;·&nbsp; {sin
             f'{format(ist["atlanan_paragraf"], ",").replace(",", ".")} parça &nbsp;·&nbsp; '
             f'Denetim: {tarih:%d.%m.%Y %H:%M}</div>',
             unsafe_allow_html=True)
+if atlanan_sayfalar_metni(ist):
+    st.caption(f"Denetlenmeyen sayfalar: {atlanan_sayfalar_metni(ist)}. İstiklal Marşı ve Gençliğe Hitabe, kitapta "
+               "değiştirilmeden yer alması gereken resmî metinler olduğu için denetlenmez.")
 
 kartlar = [(ist["incelenen_paragraf"], "İncelenen paragraf", stil.LACIVERT)]
 kartlar += [(sayilar[k], f"{k} bulgusu", stil.KRITER_RENKLERI_HEX[k]) for k in KRITERLER]

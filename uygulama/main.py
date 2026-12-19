@@ -49,13 +49,16 @@ def main():
     ayrac.add_argument("pdf", help="incelenecek PDF dosyası")
     ayrac.add_argument("--sinif", type=int, default=9, help="kitabın sınıf düzeyi (1-12), varsayılan 9")
     ayrac.add_argument("--paragraflar", action="store_true", help="yalnızca paragrafları listele")
+    ayrac.add_argument("--atla", type=int, default=0,
+                       help="kitabın başından denetlenmeyecek sayfa sayısı (İstiklal Marşı ve Gençliğe Hitabe "
+                            "her zaman atlanır)")
     secenekler = ayrac.parse_args()
 
     if secenekler.paragraflar:
         paragraflari_listele(secenekler.pdf)
         return
 
-    hatalar, ist = kitabi_denetle(secenekler.pdf, secenekler.sinif)
+    hatalar, ist = kitabi_denetle(secenekler.pdf, secenekler.sinif, atlanacak_sayfa=secenekler.atla)
 
     print(f"{ist['toplam_paragraf']} paragraftan {ist['incelenen_paragraf']} tanesi incelendi "
           f"({ist['atlanan_paragraf']} formül/tablo parçası atlandı).\n")

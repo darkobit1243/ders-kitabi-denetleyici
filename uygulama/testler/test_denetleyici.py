@@ -286,6 +286,28 @@ class InceleyiciKararlari(unittest.TestCase):
         self.assertNotIn("http", metin, "rapor dış bağlantı içermemeli")
 
 
+class ResmiMetinSayfalari(unittest.TestCase):
+    """İstiklal Marşı ve Gençliğe Hitabe sayfaları tanınıp denetlenmemeli."""
+
+    def test_resmi_metinler_taninir(self):
+        from denetleyici import resmi_metin_sayfalari
+        paragraflar = [
+            Paragraf(3, 1, "İSTİKLÂL MARŞI", (0, 0, 1, 1), False),
+            Paragraf(3, 2, "Korkma,  sönmez bu şafaklarda yüzen al sancak;", (0, 0, 1, 1), False),
+            Paragraf(4, 1, "GENÇLİĞE HİTABE Ey Türk gençliği! Birinci vazifen, Türk istiklâlini...", (0, 0, 1, 1), False),
+            # Bir ders sayfasında yalnızca adının geçmesi sayfayı atlatmamalı
+            Paragraf(20, 1, "İstiklal Marşı'nın ilk kıtasını okuyunuz. Gençliğe Hitabe'yi tartışınız.", (0, 0, 1, 1), False),
+        ]
+        self.assertEqual(resmi_metin_sayfalari(paragraflar), {3: "İstiklal Marşı", 4: "Gençliğe Hitabe"})
+
+    def test_bastan_sayfa_atlama(self):
+        hatalar, ist = kitabi_denetle(ORNEK_PDF, sinif=4)
+        self.assertTrue(any(h.sayfa == 1 for h in hatalar))
+        hatalar, ist = kitabi_denetle(ORNEK_PDF, sinif=4, atlanacak_sayfa=1)
+        self.assertFalse(any(h.sayfa == 1 for h in hatalar))
+        self.assertEqual(ist["atlanan_bas_sayfa"], 1)
+
+
 class GereksinimKontrolu(unittest.TestCase):
     """BASLAT.bat'ın açılışta yaptığı paket kontrolü (gereksinim_kontrol.py)."""
 
